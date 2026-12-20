@@ -208,5 +208,5 @@ Object.assign(AB,{
  seiva:{n:'Seiva Poderosa',c:2,t:'none',e:'🌿',d:'Aumenta em 5% o dano de todas as habilidades de Cordelius. Acumulativo: cada uso soma mais 5%. Os bônus duram enquanto Trunk estiver vivo; se ele morrer, todos somem.',ok:u=>G.units.some(x=>x.side===u.side&&x.card==='cordelius'),fn:u=>{u.stk=(u.stk||0)+1;log('Seiva Poderosa: Cordelius +'+u.stk*5+'% de dano nas habilidades');pop(u,'🌿 +5%')}}
 });
 Object.assign(AB,{
- incendiar:{n:'Incendiar',c:2,t:'enemyB',e:'🔥',fire:1,d:"Causa 100 de dano ao inimigo escolhido e aplica queimadura (20 de dano por 3 rounds). Dano extra contra inimigos Inflamáveis. Em um Bear aliado (com 3 Bears aliados e nenhum Atrocity) transforma o Bear em Atrocity.",fn:(u,t)=>{if(!G.units.includes(t))return;if(t.side===u.side){toAtrocity(t);return}hit(u,t,100);if(G.units.includes(t))fxAdd(t,'burn',3,20)}},
-</html>
+ incendiar:{n:'Incendiar',c:2,t:'enemyB',e:'🔥',fire:1,d:"Causa 100 de dano ao inimigo escolhido e aplica queimadura (20 de dano por 3 rounds). Dano extra contra inimigos Inflamáveis. Em um Bear aliado (com 3 Bears aliados e nenhum Atrocity) transforma o Bear em Atrocity.",fn:(u,t)=>{if(!G.units.includes(t))return;if(t.side===u.side){toAtrocity(t);return}hit(u,t,100);if(G.units.includes(t))fxAdd(t,'burn',3,20)}},</html>
+
