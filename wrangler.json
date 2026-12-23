@@ -1,7 +1,7 @@
 
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "universos-cruzados",
+  "name": "universoscruzadoss",
   "compatibility_date": "2026-12-19",
   "assets": {
     "directory": "."
