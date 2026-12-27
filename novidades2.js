@@ -320,3 +320,11 @@ const rd=render;render=function(){const r=rd.apply(this,arguments);document.getE
 const som=waAudio('db-som-ossos (2).mp3',false,1.6);
 const mf=AB.db_mini.fn;AB.db_mini.fn=function(){if(SFX.isOn()){som.currentTime=0;const p=som.play();if(p&&p.catch)p.catch(()=>{})}return mf.apply(this,arguments)};}
 
+;
+/* ===== Sonic: Spin Dash acumula só dentro do mesmo turno (100, +25 por uso) ===== */
+{AB.spindash.d='Causa 100 de dano em um alvo. Cada novo uso no mesmo turno causa +25: 100, 125, 150, 175... O acúmulo zera no turno seguinte. Super Sonic causa 1,5x.';
+AB.spindash.fn=function(u,t){sfxAll('spindash');const n=u.sd||0,dmg=Math.round((100+25*n)*(u.card==='supersonic'?1.5:1));u.sd=n+1;if(!G.units.includes(t))return;proj(u,t,'💨');log('Spin Dash #'+(n+1)+' no turno: '+dmg+' de dano');hit(u,t,dmg)};
+const st=startTurn;startTurn=function(){G.units.forEach(x=>x.sd=0);return st.apply(this,arguments)};}
+;
+/* ===== Pets proibidos contra Disbelief Papyrus ===== */
+{const cb=comecarBoss;comecarBoss=function(k){const p=myPet();if(k==='bossdb'&&['napsta','temmie','dog'].includes(p)){alert('Monstros não podem lutar contra Disbelief Paps');return}return cb.apply(this,arguments)};}
