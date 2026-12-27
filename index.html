@@ -151,7 +151,7 @@ const AB={
  bones:{n:'Ossos',c:1,t:'enemy',fn:(u,t)=>{hit(u,t,100);fxAdd(t,'poison',3,40);pop(t,'🦴')}},
  bones2:{n:'Ossos+',c:1,t:'enemy',prov:1,fn:(u,t)=>{hit(u,t,140);fxAdd(t,'poison',3,60);pop(t,'🦴')}},
  ketchup:{n:'Ketchup',c:2,t:'self',cd:3,prov:1,fn:u=>{fxAdd(u,'ketchup',1);const d=u.fx.find(f=>f.k==='dodge');if(d)d.v++;else fxAdd(u,'dodge',999,1);pop(u,'🍅 +1 esquiva')}},
- blue:{n:'Blue Soul',c:3,t:'enemyU',prov:1,fn:(u,t)=>{fxAdd(t,'stun',1);pop(t,'💙')}},
+ blue:{n:'Blue Soul',c:3,t:'enemyU',prov:1,fn:(u,t)=>{fxAdd(t,'stun',2);pop(t,'💙')}},
  
  manip:{n:'Manipulação',c:3,t:'enemyU',ok:(u,t)=>!t.manipUsed,fn:(u,t)=>{t.manipUsed=1;t.o={atk:t.atk,max:t.max};t.atk=Math.round(t.atk*(1-R(.1,.25)*(G.bp||1)));t.max=Math.round(t.max*(1-R(.1,.25)*(G.bp||1)));t.hp=Math.min(t.hp,t.max);fxAdd(t,'manip',2);pop(t,'📉')}},
  bug:{n:'Bug',c:4,t:'enemyU',fn:(u,t)=>{t.tf={card:t.card,side:t.side,hp:t.hp,max:t.max,atk:t.atk,abs:t.abs,fx:t.fx,cd:t.cd};const m=CARDS.mini;t.card='mini';t.side=u.side;t.hp=t.max=m.hp;t.atk=0;t.abs=[];t.fx=[];t.cd={};t.acted=true;t.fresh=false;pop(t,'🐞')}},
@@ -391,11 +391,11 @@ function _die(t){
  if(t.card==='sayori2'&&!G.lw[t.side]){G.lw[t.side]=1;const es=G.units.find(x=>x.sov&&x.side!==t.side);log('Últimas Palavras: 350 de dano ao Soberano');if(es)raw(es,350)}
  if(t.card==='william'||t.card==='springtrap'){const nx=t.card==='william'?'springtrap':'scraptrap',n=CARDS[nx];t.card=nx;t.max=t.hp=n.hp;t.atk=n.atk;t.abs=n.abs.slice();t.cd={};t.fx=[];t.acted=false;pop(t,'🔁 '+n.name);log('I Always Come Back: virou '+n.name);sfxAll('xform');return}
  if(t.card==='scraptrap'){const es=G.units.find(x=>x.sov&&x.side!==t.side);log('Rest in Flames: 200 de dano ao Soberano inimigo');if(es)raw(es,200)}
- if(t.sov){G.over=t.side==='e'?'VITÓRIA!':'DERROTA';if(G.mode==='boss'&&t.boss==='boss')achEmit(BOSS==='monika'?'bossMonika':'bossCybsam',{side:'p'});render();return}
+ if(t.sov){G.over=t.side==='e'?'VITÓRIA!':'DERROTA';if(G.mode==='boss'&&t.boss==='boss')achEmit(BOSS==='monika'?'bossMonika':BOSS==='bossdb'?'bossDb':'bossCybsam',{side:'p'});render();return}
  if(t.card==='sans'&&G.evo&&G.evo[t.side]&&!t.evolved){t.evolved=1;t.card='lbsans';t.hp=t.max=1;t.atk=80;t.abs=C(t).abs.slice();t.fx=[];fxAdd(t,'timed',2);sfxAll('xform');if(!G.units.some(x=>x.side===t.side&&x.card==='gaster')){const g=spawn(t.side,'gaster');if(g)g.fresh=false;log('Last Breath Sans! W.D. Gaster foi invocado')}else log('Last Breath Sans! (Gaster já está em campo)');return}
- sonicKill(t);recDead(t);if(!['sans','lbsans','papyrus','dpap4','gaster'].includes(t.card))sfxAll('die');log(C(t).name+' caiu');kill(t);allyDied(t);sacrifice(t)}
+ sonicKill(t);recDead(t);if(!['sans','lbsans','papyrus','dpap4','gaster','undying','bossdb'].includes(t.card))sfxAll('die');log(C(t).name+' caiu');kill(t);allyDied(t);sacrifice(t)}
 function allyDied(u){if(u.counted)return;u.counted=1;G.units.filter(g=>g.card==='gaster'&&g.side===u.side&&g!==u).forEach(g=>{if((g.fg||0)<3){g.fg=(g.fg||0)+1;log('The Forgotten: Gaster +'+g.fg*10+'% de dano');pop(g,'📜')}})}
-function gasterTick(u){u.gb=(u.gb||0)+1;if(u.gb<2)return;if(stunned(u)){u.gb=2;return}const ts=G.units.filter(t=>legal(u,'atk',t));if(!ts.length)return;u.gb=0;const t=pick(ts);sfxAll('gblaster');log('Gaster Blaster dispara em '+C(t).name);proj(u,t,'🔷');hit(u,t,LB_BLASTER)}
+function gasterTick(u){u.gb=(u.gb||0)+1;if(u.gb<2)return;if(stunned(u)){u.gb=2;return}const ts=G.units.filter(t=>legal(u,'atk',t));if(!ts.length)return;u.gb=0;const t=pick(ts);log('Gaster Blaster dispara em '+C(t).name);gbDisparo(u,t,LB_BLASTER)}
 function unbug(x){const f=x.tf;Object.assign(x,{card:f.card,side:f.side,hp:f.hp,max:f.max,atk:f.atk,abs:f.abs,fx:f.fx,cd:f.cd,acted:false,fresh:false});delete x.tf;delete x.tfT;log(C(x).name+' voltou do Bug');pop(x,'↩️')}
 function tick(u){const bo=pm(u);
 
@@ -735,6 +735,7 @@ function cardMenu(id,tab,from,msg){VIEW={t:'card'};$('#menu').scrollTop=0;CM.id=
  if(id==='henry'){[['panpa','Dave Panpa'],['ellie','Ellie Rose']].forEach(f=>sp.push({l:f[1],img:spriteOf(f[0],sk)}));sp.push({l:'Ellry (fusão)',img:SPR.ellry})}
  if(id==='sam')[['bear','Bear'],['atrocity','Atrocity']].forEach(f=>sp.push({l:f[1],img:spriteOf(f[0],sk)}));
  if(id==='cordelius')[['lilly','Lilly'],['trunk','Trunk']].forEach(f=>sp.push({l:f[1],img:spriteOf(f[0],sk)}));
+ if(id==='undyne')sp.push({l:'The Undying',img:CARDS.undying.img},{l:'The Undying (Soulless)',img:CARDS.undying.imgSL});
  if(id==='sonic')sp.push({l:'Super Sonic',img:CARDS.supersonic.img});
  if(id==='verity')[['arrival','The Arrival'],['falsity','Falsity'],['curiosity','Curiosity'],['lovity','Lovity'],['cruelty','Cruelty'],['lordverity','Lord Verity']].forEach(f=>sp.push({l:f[1],img:spriteOf(f[0],sk)}));
  if(id==='william')[['springtrap','Springtrap'],['scraptrap','Scraptrap']].forEach(f=>{sp.push({l:f[1],img:spriteOf(f[0],sk)});const ss=skSpr(f[0],sk),sl=(ss&&ss.imgSL)||CARDS[f[0]].imgSL;if(sl)sp.push({l:f[1]+' (Soulless)',img:sl})});
@@ -758,7 +759,7 @@ function _render(){renderRings();
  const v=G.view||{card:G.deck.p[0],side:'p',hp:0,max:1,atk:0,fx:[],abs:[]},mine=!!G.view&&v.side==='p'&&G.t==='p'&&!G.over;let bt='';
  if(mine)bt=(G.mode==='sobrev'?'':`<button data-m="atk" ${canAtk(v)?'':'disabled'}>⚔️ Atacar (${v.atk})</button>`)+v.abs.map(k=>{const a=AB[k];return`<button data-m="${k}" ${canUse(v,k)?'':'disabled'}>${a.e||'✨'} ${a.n} · ${abCost(v,k)}💧${a.prov?' ⚠':''}${v.cd[k]?' ⏳'+v.cd[k]:''}</button>`}).join('')+(G.sel&&G.sel.mode?'<small>Escolha o alvo (contorno amarelo)</small>':'');
  else bt=`<small>${v.side==='e'?'Carta inimiga':'Aguarde seu turno'}</small>`;
- const bv=G.mode==='boss'&&!!v.boss;$('#panel').innerHTML=`<div>${bv?`<img src="${spriteFor(v)}" alt="${uname(v)}" style="display:block;width:110px;height:150px;object-fit:contain">`:cardHTML(v.card,110,(v.card==='sans'||v.card==='lbsans')&&G.evo[v.side]?'lbb':v.card==='sam'&&G.skins[v.side].cybersam?'cyb':v.skin)}<div class="hpb"><i style="width:${Math.max(0,v.hp/v.max*100)}%"></i><b>❤️ ${v.hp}/${v.max}</b></div></div><div class="ab"><b>${uname(v)}</b><span>⚔️ ATK ${v.atk} ${v.fx.map(f=>fxb(f)).join(' ')}</span>${bt}<small>${bv?'':(C(v).pas||[]).join('<br>')}</small></div>`;
+ const bv=G.mode==='boss'&&!!v.boss;$('#panel').innerHTML=`<div>${bv?`<img src="${spriteFor(v)}" alt="${uname(v)}" style="display:block;width:110px;height:150px;object-fit:contain">`:cardHTML(v.card,110,(v.card==='sans'||v.card==='lbsans')&&G.evo[v.side]?'lbb':v.card==='sam'&&G.skins[v.side].cybersam?'cyb':v.skin)}<div class="hpb"><i style="width:${Math.max(0,v.hp/v.max*100)}%"></i><b>❤️ ${v.hp}/${v.max}</b></div></div><div class="ab"><b>${uname(v)}</b><span>⚔️ ATK ${v.atk} ${v.fx.map(f=>fxb(f)).join(' ')}</span>${bt}${G.mode==='boss'&&v.side==='e'?`<div style="max-height:170px;overflow:auto;font-size:12px;line-height:1.35">${(v.abs||[]).length?'<b>⚔️ Ataques</b>'+v.abs.map(k=>AB[k]?`<div style="margin:3px 0">${AB[k].e||'✨'} <b>${AB[k].n}</b>${AB[k].d?': '+AB[k].d:''}</div>`:'').join(''):''}${(C(v).pas||[]).length?'<b>Passivas</b><br>'+C(v).pas.join('<br>'):''}</div>`:`<small>${(C(v).pas||[]).join('<br>')}</small>`}</div>`;
  $('#hand').innerHTML=G.deck.p.map(id=>`<div class="hc" data-c="${id}" style="${G.t==='p'&&!G.over&&canSummon('p',id)?'':'opacity:.35'}${G.place&&G.place.id===id?';outline:3px solid #ff0;border-radius:6px':''}">${cardHTML(id,66,selKey(id))}<i class="cost">${CARDS[id].cost}</i>${G.used&&G.used.p&&G.used.p[id]?'<i class="usd">✖ usada</i>':''}</div>`).join('');
  $('#log').innerHTML=G.log.slice(0,8).join('<br>');
  if(!G.over&&ENDING)stopEnding();if(G.over&&ENDGID!==(G.gid||'0')){ENDGID=G.gid||'0';playEnding()}$('#end').style.display=(G.over&&!ENDING)?'flex':'none';if(G.over==='VITÓRIA!'&&!WINPLAYED){LASTGAIN=G.mode==='boss'?500:NET.role?200:100;addCoins(LASTGAIN)}$('#endt').innerHTML=(G.over||'')+(G.over==='VITÓRIA!'&&LASTGAIN?'<div style="font-size:18px;color:#fd6">+'+LASTGAIN+' 🪙 moedas</div>':'');
@@ -1077,7 +1078,7 @@ const _row0=itemRow;itemRow=function(k,id){return locked(k,id)?'':_row0(k,id)};
 /* lobby */
 PAGES.ach='Conquistas';PAGES.cfg='Configurações';
 const ACHTABS=[['troop','Personagens'],['skin','Skins'],['buff','Buffs'],['pet','Pets'],['coins','Moedas']];let ACHTAB='troop';
-MB.ach=()=>{const l=ACHS.filter(a=>a.reward.type===ACHTAB);$('#mbody').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%">'+ACHTABS.map(([k,n])=>'<button class="mb tg'+(k===ACHTAB?' sel':'')+'" data-achtab="'+k+'">'+n+'</button>').join('')+'</div>'+(l.map(a=>'<div class="irow" style="flex-direction:column"><b>'+(hasAch(a.id)?'🏆 ':'🔒 ')+a.name+'</b><small>Recompensa: '+a.reward.label+'</small><small>'+(hasAch(a.id)?a.desc:'Condição secreta')+'</small>'+(a.cutscene&&hasAch(a.id)&&repOn()?'<button class="mb" data-cut="'+a.id+'">▶ Rever cutscene</button>':'')+'</div>').join('')||'<p>Nenhuma conquista aqui ainda.</p>')};
+MB.ach=()=>{const l=ACHS.filter(a=>(a.tab||a.reward.type)===ACHTAB);$('#mbody').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%">'+ACHTABS.map(([k,n])=>'<button class="mb tg'+(k===ACHTAB?' sel':'')+'" data-achtab="'+k+'">'+n+'</button>').join('')+'</div>'+(l.map(a=>'<div class="irow" style="flex-direction:column"><b>'+(hasAch(a.id)?'🏆 ':'🔒 ')+a.name+'</b><small>Recompensa: '+a.reward.label+'</small><small>'+(hasAch(a.id)?a.desc:'Condição secreta')+'</small>'+(a.cutscene&&hasAch(a.id)&&repOn()?'<button class="mb" data-cut="'+a.id+'">▶ Rever cutscene</button>':'')+'</div>').join('')||'<p>Nenhuma conquista aqui ainda.</p>')};
 $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-achtab]');if(b){ACHTAB=b.dataset.achtab;MB.ach()}const c=e.target.closest('[data-cut]');if(c){ACHQ.push({a:ACHS.find(a=>a.id===c.dataset.cut),full:false,menu:true});achNext()}});
 MB.cfg=()=>{const b=(v,l)=>{const on=repOn()===!!v;return'<button class="mb tg'+(on?' sel':'')+'" data-rep="'+v+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+l+'</button>'};$('#mbody').innerHTML='<p><b>Cutscenes repetidas</b></p><div style="display:flex;gap:10px;justify-content:center;width:100%">'+b(1,'ON')+b(0,'OFF')+'</div><p><small>Com ON, as cutscenes repetem mesmo para quem já tem a conquista (sem nova recompensa) e podem ser revistas em Conquistas. No 1v1 online, os dois jogadores precisam estar em ON.</small></p>'};
 $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b){REP=!!+b.dataset.rep;const i=inv();i.rep=+b.dataset.rep;ST.set('uc_inv',i);MB.cfg()}});
@@ -1193,19 +1194,22 @@ function iniciarBoss(){const B=BOSSES[BOSS];Object.assign(G,{mode:'boss',fase:1,
  const m=spawn('e',B.card);Object.assign(m,{boss:'boss',hp:B.hp,max:B.hp,abs:B.abs.slice(),egoUsed:1,x:50,y:16});
  for(const c of B.minis){const u=spawn('e',c.card);Object.assign(u,{boss:'mini',hp:c.hp,max:c.hp,abs:c.abs.slice(),x:c.x,y:37,fresh:false})}
  G.view=m;G.log.push('👑 Boss Fight: '+B.n);startTurn('p')}
-function comecarBoss(k,cards){if(NET.role)leaveNet(true);BOSS=k;chamandoBoss=true;$('#menu').style.display='none';try{init(cards.slice(),'monika')}finally{chamandoBoss=false}}
+function comecarBoss(k,cards){if(k==='bossdb'&&cards.some(c=>['sans','papyrus','undyne'].includes(c))){alert('Monstros não podem lutar contra Disbelief Paps');return}if(NET.role)leaveNet(true);BOSS=k;chamandoBoss=true;$('#menu').style.display='none';try{init(cards.slice(),'monika')}finally{chamandoBoss=false}}
 const _inB=init;init=function(dk,sv,edk,esv,eqs){if(eqs||(dk&&!chamandoBoss))BOSS=null;if(BOSS){stopEnding();const m=MODO;MODO='boss';try{_inB(dk,sv,edk,esv,eqs)}finally{MODO=m}return}_inB(dk,sv,edk,esv,eqs)};
 const _diB=_die;_die=function(t){if(G.mode==='boss'&&BOSS==='monika'&&t.boss==='boss'&&G.fase===1&&!t.tf){G.fase=2;Object.assign(t,{hp:3000,max:3000,fx:[],cd:{},ph2:1});if(!t.abs.includes('jumpscare'))t.abs.push('jumpscare');G.p2fx=1;log('💔 Fase 2! Monika e suas amigas ficaram 50% mais fortes e Monika ganhou Jumpscare.');sfxAll('xform');bigMsg('💔 FASE 2 💔','red');render();return}_diB(t)};
 const _uaB=useAb;useAb=function(u,k,t,x){if(G.mode!=='boss'||!u.boss||G.fase!==2)return _uaB(u,k,t,x);const antes=t&&t.fx&&t.fx.find(f=>f.k==='poison');G.bp=1.5;if(k==='markov')G.mk50=1;try{_uaB(u,k,t,x)}finally{G.bp=1}
  const f=t&&t.fx&&t.fx.find(f=>f.k==='poison');if(f&&f!==antes&&f.v)f.v=Math.round(f.v*1.5);render()};
 const _botB=bot;bot=async function(){if(G.mode!=='boss')return _botB();const g=G,vale=()=>G===g&&G.t==='e'&&!G.over;await sleep(700);
- for(const u of G.units.filter(x=>x.side==='e')){if(!vale())return;if(!G.units.includes(u)||stunned(u)||has(u,'silence'))continue;
-  const ks=u.abs.filter(k=>{const a=AB[k];if(u.cd[k]>0)return false;return['self','none'].includes(a.t)?(!a.ok||a.ok(u,u)):targets(u,k).length>0});if(!ks.length)continue;
-  const k=pick(ks),a=AB[k];G.el.e=99;if(['self','none'].includes(a.t))useAb(u,k,u);else useAb(u,k,pick(targets(u,k)));G.el.e=0;render();await sleep(800)}
- if(vale()){G.el.e=0;endTurn()}};
+ for(const x of G.units){x.ja=null;x.pula=!!x.novo;x.novo=false}
+ window.dbInvoca?.();
+ for(const x of G.units)if(x.novo){x.pula=true;x.novo=false}
+ for(const u of G.units.filter(x=>x.side==='e').flatMap(x=>x.card==='cybsam'||x.card==='bossdb'?[x,x]:[x])){while(G.rap&&vale())await sleep(200);if(!vale())return;if(u.pula||!G.units.includes(u)||stunned(u)||has(u,'silence'))continue;
+  const ks=u.abs.filter(k=>{const a=AB[k];if(u.cd[k]>0||u.ja===k)return false;return['self','none'].includes(a.t)?(!a.ok||a.ok(u,u)):targets(u,k).length>0});if(!ks.length)continue;
+  const k=pick(ks),a=AB[k];G.el.e=99;if(u.card==='cybsam'||u.card==='bossdb')u.ja=u.ja?null:k;if(['self','none'].includes(a.t))useAb(u,k,u);else useAb(u,k,pick(targets(u,k)));G.el.e=0;render();await sleep(800)}
+ while(G.rap&&vale())await sleep(200);if(vale()){G.el.e=0;endTurn()}};
 function fimBoss(){if(!G||G.mode!=='boss'||G.over)return;const boss=allU().some(u=>u.boss==='boss')||G.limbo.some(l=>l.u.boss==='boss');
  const semTropas=!campoN('p')&&!G.limbo.some(l=>own(l.u)==='p')&&G.deck.p.every(id=>G.used&&G.used.p&&G.used.p[id]);
- if(!boss){G.over='VITÓRIA!';achEmit(BOSS==='monika'?'bossMonika':'bossCybsam',{side:'p'})}else if(semTropas)G.over='DERROTA';else return;render()}
+ if(!boss){G.over='VITÓRIA!';achEmit(BOSS==='monika'?'bossMonika':BOSS==='bossdb'?'bossDb':'bossCybsam',{side:'p'})}else if(semTropas)G.over='DERROTA';else return;render()}
 /* ===== BOSS CYBERG SAM ===== */
 {const SAMI="205-sami.webp",BOBI="206-bobi.webp";
 CARDS.cybsam={name:'Cyberg Sam',sov:1,img:SAMI,card:SAMI,hp:5000,atk:0,cost:0,emoji:'🤖',uni:'Bear',abs:[],pas:[]};
@@ -1213,10 +1217,10 @@ CARDS.holobob={name:'H.O.L.O.B.O.B',img:BOBI,card:BOBI,hp:500,atk:0,cost:0,emoji
 BOSSART.cybsam=SAMI;
 const foes=u=>G.units.filter(t=>t.side!==u.side&&!t.sov&&t.hp>0);
 AB.pinkbeam={n:'Pink Beam',c:0,t:'none',e:'🩷',d:'250 de dano em uma tropa inimiga aleatória.',ok:u=>foes(u).length>0,fn:u=>{const t=pick(foes(u));proj(u,t,'🩷');hit(u,t,250)}};
-AB.bolasneve={n:'Bolas de Neve',c:0,t:'none',e:'❄️',d:'50 de dano em todas as tropas inimigas.',ok:u=>foes(u).length>0,fn:u=>{for(const t of foes(u)){proj(u,t,'❄️');raw(t,50)}}};
+AB.bolasneve={n:'Bolas de Neve',c:0,t:'none',e:'❄️',d:'50 de dano em todas as tropas inimigas.',ok:u=>foes(u).length>0,fn:u=>{for(const t of foes(u)){proj(u,t,'❄️');if(has(t,'dodge'))hit(u,t,50);else raw(t,50)}}};
 AB.paoalho={n:'Pão de Alho',c:0,t:'none',e:'🥖',d:'Recupera 80 de vida.',ok:u=>u.hp<u.max,fn:u=>{u.hp=Math.min(u.max,u.hp+80);pop(u,'+80','#7f7')}};
 AB.holobob={n:'H.O.L.O.B.O.B',c:0,t:'none',e:'👁️',d:'Invoca o H.O.L.O.B.O.B (500 de vida).',ok:u=>!G.units.some(x=>x.side===u.side&&x.card==='holobob'),fn:u=>{const h=spawn(u.side,'holobob');if(h){h.x=18;h.y=37}}};
-BOSSES.cybsam={n:'Cyberg Sam',d:'5.000 de vida. Usa Pink Beam, Bolas de Neve, Pão de Alho, Incendiar e invoca o H.O.L.O.B.O.B.',card:'cybsam',hp:5000,abs:['pinkbeam','bolasneve','paoalho','incendiar','holobob'],minis:[]};
+BOSSES.cybsam={n:'Cyberg Sam',d:'5.000 de vida. Usa Pink Beam, Bolas de Neve, Pão de Alho, Incendiar e invoca o H.O.L.O.B.O.B. Usa 2 habilidades por turno.',card:'cybsam',hp:5000,abs:['pinkbeam','bolasneve','paoalho','incendiar','holobob'],minis:[]};
 const prev=bot;bot=async function(){if(G.mode==='boss'&&G.t==='e'&&!G.over)for(const h of G.units.filter(x=>x.side==='e'&&x.card==='holobob')){const l=foes(h);if(!l.length||stunned(h))continue;const t=pick(l);log('H.O.L.O.B.O.B atacou '+C(t).name);proj(h,t,'🔷');hit(h,t,100);render()}return prev()};}
 const _sfB=spriteFor;spriteFor=function(u){return u.boss&&!(u.boss==='boss'&&u.ph2)?BOSSART[u.card]||_sfB(u):_sfB(u)};
 /* ===== BUFF CYBERG SAM + conquista Master Blaster ===== */
@@ -1238,7 +1242,7 @@ PAGES.boss='Boss Fight';let BOSSESC=null;
 const bossDecks=()=>(BD.length===8?[{name:'Deck em montagem',cards:BD}]:[]).concat(SD);
 MB.boss=()=>{const d=bossDecks();$('#mbody').innerHTML='<p><b>Escolha o Boss:</b></p>'+Object.entries(BOSSES).map(([k,b])=>'<button class="mb tg'+(BOSSESC===k?' sel':'')+'" data-boss="'+k+'" style="display:block;text-align:center;width:min(300px,90%)"><img src="'+BOSSART[k]+'" alt="" style="width:150px"><br>'+b.n+'<br><small>'+b.d+'</small></button>').join('')+
  (BOSSESC?(d.length?'<p>Escolha o deck (o Soberano não entra):</p>'+d.map((x,i)=>'<button data-bdk="'+i+'">'+x.name+'</button>').join(''):'<p>Monte um deck de 8 tropas na aba Deck primeiro.</p>'):'')};
-$('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-boss],[data-bdk]');if(!b)return;if(b.dataset.boss){BOSSESC=b.dataset.boss;MB.boss()}else{const cards=bossDecks()[+b.dataset.bdk].cards;if((BOSSESC==='monika'&&cards.includes('sayori'))||(BOSSESC==='cybsam'&&cards.includes('sam'))){let m=$('#bossmsg');if(!m){$('#mbody').insertAdjacentHTML('beforeend','<p id="bossmsg" role="alert" style="color:#ff6b8a;font-weight:700"></p>');m=$('#bossmsg')}m.textContent=BOSSESC==='cybsam'?'Sam não pode lutar contra Sam':'Sayori não pode lutar contra a Sayori';m.scrollIntoView({block:'nearest'});return}comecarBoss(BOSSESC,cards)}});
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-boss],[data-bdk]');if(!b)return;if(b.dataset.boss){BOSSESC=b.dataset.boss;MB.boss()}else{const cards=bossDecks()[+b.dataset.bdk].cards;if((BOSSESC==='monika'&&cards.includes('sayori'))||(BOSSESC==='cybsam'&&cards.includes('sam'))||(BOSSESC==='bossdb'&&cards.some(c=>['sans','papyrus','undyne'].includes(c)))){let m=$('#bossmsg');if(!m){$('#mbody').insertAdjacentHTML('beforeend','<p id="bossmsg" role="alert" style="color:#ff6b8a;font-weight:700"></p>');m=$('#bossmsg')}m.textContent=BOSSESC==='bossdb'?'Monstros não podem lutar contra Disbelief Paps':BOSSESC==='cybsam'?'Sam não pode lutar contra Sam':'Sayori não pode lutar contra a Sayori';m.scrollIntoView({block:'nearest'});return}comecarBoss(BOSSESC,cards)}});
 /* menu principal: Jogar agrupa os 3 modos; Conquistas antes de Conta */
 {const q=k=>document.querySelector('#menu>[data-go="'+k+'"]'),play=q('play'),hub=play.cloneNode(true),modos=[play,q('room'),q('boss')];
 hub.dataset.go='jogar';hub.querySelector('span').textContent='Jogar';play.before(hub);
@@ -1366,7 +1370,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.u.pap{width:96px}.u.pap im
 CARDS.papyrus={name:'Papyrus',cls:'pap',img:SPR.papyrus,imgSL:SPR.papyrusSL,card:CARDIMG.papyrus,hp:750,atk:80,cost:5,emoji:'💀',uni:'Undertale',soulbound:1,abs:['pbone','blue','puzzle'],pas:['🕯️ Soulbound: o Demolidor de Almas o deixa Soulless até receber uma cura.','🤝 Alma Amigável: não finaliza tropas; golpe fatal deixa o alvo com 1 HP numa gaiola (uma vez por tropa). Cura 100 HP por preso a cada turno. Soberanos morrem normalmente.','🦴 Esquele-Bros: com Sans vivo, recebe 10% de proteção e Sans ganha +1 esquiva.']};
 function prender(t){const k=t.side+':'+ident(t);G.caged=G.caged||{};if(t.sov||G.caged[k]||G.mode==='sobrev'||has(t,'immortal'))return false;G.caged[k]=1;t.hp=1;t.cage={hp:CAGE_HP,fx:t.fx};t.fx=[{k:'nullp',t:9999}];log(C(t).name+' foi preso numa gaiola!');pop(t,'⛓️ Preso');render();return true}
 const _ph=_hit;_hit=function(u,t,a){if(t.cage){t.cage.hp-=a;pop(t,'🪵 -'+a);if(t.cage.hp<=0){t.fx=t.cage.fx;delete t.cage;log(C(t).name+' foi libertado!');pop(t,'🔓')}render();return}
- const old=G.papy;G.papy=(u.card==='papyrus'||u.card==='dpap4')&&u.side!==t.side?t:null;try{return _ph(u,t,a)}finally{G.papy=old}};
+ const old=G.papy;G.papy=(u.card==='papyrus'||u.card==='dpap4'||(u.card==='bossdb'&&u.ph===3))&&u.side!==t.side?t:null;try{return _ph(u,t,a)}finally{G.papy=old}};
 const _plg=legal;legal=function(u,m,t){if(t.cage)return m==='atk'&&u!==t&&!u.cage&&(!isBot(u.side)||t.side===u.side);return _plg(u,m,t)};
 const _ptk=tick;tick=function(u){if(!u.cage)_ptk(u)};
 const _pst=_startTurn;_startTurn=function(s){_pst(s);if(G.over)return;for(const p of G.units.filter(x=>x.side===s&&(x.card==='papyrus'||x.card==='dpap4')&&!x.cage)){const n=G.units.filter(x=>x.cage&&x.side!==s).length;if(n)heal(p,100*n)}render()};
@@ -1427,14 +1431,14 @@ const _sp=spawn;spawn=function(side,id,o){const u=_sp(side,id,o);if(u&&id==='pap
 const _st=_startTurn;_startTurn=function(s){_st(s);if(G.over)return;
  for(const u of G.units.filter(x=>x.card==='alucsans'&&x.side===s&&!x.cage)){u.acted=true;if(stunned(u)||G.over||!G.units.includes(u))continue;
   let l=G.units.filter(x=>x.side===(s==='p'?'e':'p')&&!x.cage);const tr=l.filter(x=>!x.sov);if(tr.length)l=tr;if(!l.length)continue;
-  const a=l.reduce((m,x)=>x.hp>m.hp?x:m);log('Alucinação de Sans dispara o Gaster Blaster');sfxAll('gblaster');proj(u,a,'🔷');hit(u,a,180)}
+  const a=l.reduce((m,x)=>x.hp>m.hp?x:m);log('Alucinação de Sans dispara o Gaster Blaster');gbDisparo(u,a,180)}
  render()};
 })();
 </script>
 <script>
 /* Disbelief Papyrus equipado + Papyrus + Sans no mesmo deck: bloqueado */
-function dbClash(c,on=loadout().disbelief){return !!on&&(c||[]).includes('sans')&&c.includes('papyrus')}
-function dbAviso(){senpaiAviso();$('#senpaiav').textContent='Com Disbelief Paps, Sans já está morto'}
+let dbMorto='';function dbClash(c,on=loadout().disbelief){c=c||[];dbMorto=!on||!c.includes('papyrus')?'':c.includes('sans')?'Sans já está morto':c.includes('undyne')?'Undyne já está morta':'';return !!dbMorto}
+function dbAviso(){senpaiAviso();$('#senpaiav').textContent='Com Disbelief Paps, '+dbMorto}
 (()=>{const _td=toggleDeck;toggleDeck=function(id){if(!BD.includes(id)&&dbClash(BD.concat(id)))return dbAviso();_td(id)};
 const _te=toggleEq;toggleEq=function(kind,id){if(kind==='buff'&&id==='disbelief'&&!isEq('buff',id)&&dbClash(BD,true))return dbAviso();_te(kind,id)};
 const _in=init;init=function(dk,sv,edk,esv,eqs){if(!eqs&&dbClash(dk||LASTDK||DECK)){showMenu();return dbAviso()}_in(dk,sv,edk,esv,eqs)};})();
@@ -1842,4 +1846,5 @@ addEventListener('load',()=>{const L=[
 '253.jpg'
 ];let i=0;const n=()=>{if(i>=L.length)return;const m=new Image();m.onload=m.onerror=n;m.src=L[i++]};for(let k=0;k<6;k++)n()});
 </script>
+<script src="novidades.js"></script>
 </body></html>
