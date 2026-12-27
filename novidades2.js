@@ -282,15 +282,15 @@ function waAudio(url,loop,vol){let buf=null,dec=null,src=null,quer=false;
 ;
 /* ===== Boss Disbelief Papyrus, Fase 1: diálogo de abertura + música ===== */
 {const FALAS=['db-fala-fase1-1.webp','db-fala-fase1-2.webp','db-fala-fase1-3.webp','db-fala-fase1-4.webp'];
-const a=waAudio('db-musica-fase1.mp3',true,.7);a.loop=true;a.volume=.7;
+const a=waAudio('db-musica-fase1 (2).mp3',true,.7);a.loop=true;a.volume=.7;
 const FALAS2=['db-fala-fase2-1.webp','db-fala-fase2-2.webp','db-fala-fase2-3.webp','db-fala-fase2-4.webp'];
-const b=waAudio('db-musica-fase2.mp3',true,.7);
+const b=waAudio('db-musica-fase2 (2).mp3',true,.7);
 const FALAS3=['db-fala-fase3-1.webp','db-fala-fase3-2.webp','db-fala-fase3-3.webp'];
-const c3=waAudio('db-musica-fase3.mp3',true,.7);
+const c3=waAudio('db-musica-fase3 (2).mp3',true,.7);
 const FALAS_SANS=['db-fala-sans-1.webp','db-fala-sans-2.webp'];
 const FALAS_UNDYNE=['db-fala-undyne-1.webp','db-fala-undyne-2.webp'];
 const FALAS4=['db-fala-fase4-1.webp','db-fala-fase4-2.webp','db-fala-fase4-3.webp','db-fala-fase4-4.webp','db-fala-fase4-5.webp','db-fala-fase4-6.webp','db-fala-fase4-7.webp','db-fala-fase4-8.webp','db-fala-fase4-9.webp'];
-const c4=waAudio('db-musica-fase4.mp3',true,.7);
+const c4=waAudio('db-musica-fase4 (2).mp3',true,.7);
 let segura=false,gid=null,tmr=null,fase=0,viuSans=false,viuUndyne=false;
 const chefe=()=>G&&G.gid===gid&&!G.over&&BOSS==='bossdb'&&document.getElementById('menu').style.display!=='flex'&&G.units.find(x=>x.card==='bossdb');
 function parar(){clearInterval(tmr);tmr=null;a.solta();b.solta();c3.solta();c4.solta();segura=false;document.getElementById('pfala')?.remove()}
@@ -317,6 +317,6 @@ document.addEventListener('visibilitychange',()=>{if(tmr)check()});}
 /* ===== Boss Disbelief Papyrus: arena própria + som do Minigame dos Ossos ===== */
 {document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#arena.dbarena{background:url(db-arena.webp) center/100% 100% no-repeat}#arena.dbarena #river{display:none}'}));
 const rd=render;render=function(){const r=rd.apply(this,arguments);document.getElementById('arena').classList.toggle('dbarena',!!G&&G.mode==='boss'&&BOSS==='bossdb');return r};
-const som=waAudio('db-som-ossos.mp3',false,1.6);
+const som=waAudio('db-som-ossos (2).mp3',false,1.6);
 const mf=AB.db_mini.fn;AB.db_mini.fn=function(){if(SFX.isOn()){som.currentTime=0;const p=som.play();if(p&&p.catch)p.catch(()=>{})}return mf.apply(this,arguments)};}
 
