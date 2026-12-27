@@ -327,4 +327,8 @@ AB.spindash.fn=function(u,t){sfxAll('spindash');const n=u.sd||0,dmg=Math.round((
 const st=startTurn;startTurn=function(){G.units.forEach(x=>x.sd=0);return st.apply(this,arguments)};}
 ;
 /* ===== Pets proibidos contra Disbelief Papyrus ===== */
-{const cb=comecarBoss;comecarBoss=function(k){const p=myPet();if(k==='bossdb'&&['napsta','temmie','dog'].includes(p)){alert('Monstros não podem lutar contra Disbelief Paps');return}return cb.apply(this,arguments)};}
+{const cb=comecarBoss;comecarBoss=function(k){const p=myPet();if(k==='bossdb'&&(['napsta','temmie','dog'].includes(p)||(arguments[1]||[]).some(c=>['sans','papyrus','undyne'].includes(c)))){let m=$('#bossmsg');if(!m){$('#mbody').insertAdjacentHTML('beforeend','<p id="bossmsg" role="alert" style="color:#ff6b8a;font-weight:700"></p>');m=$('#bossmsg')}m.textContent='Monstros de Undertale não podem lutar contra Disbelief Paps';m.scrollIntoView({block:'nearest'});return}return cb.apply(this,arguments)};}
+
+;
+/* aviso das cartas (vem do index.html) com o mesmo texto dos pets */
+document.getElementById('menu').addEventListener('click',()=>{const m=document.getElementById('bossmsg');if(m&&m.textContent.startsWith('Monstros não'))m.textContent=m.textContent.replace('Monstros não','Monstros de Undertale não')});
