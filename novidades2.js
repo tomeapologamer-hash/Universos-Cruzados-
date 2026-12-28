@@ -322,8 +322,8 @@ const mf=AB.db_mini.fn;AB.db_mini.fn=function(){if(SFX.isOn()){som.currentTime=0
 
 ;
 /* ===== Sonic: Spin Dash acumula só dentro do mesmo turno (100, +25 por uso) ===== */
-{AB.spindash.d='Causa 100 de dano em um alvo. Cada novo uso no mesmo turno causa +25: 100, 125, 150, 175... O acúmulo zera no turno seguinte. Super Sonic causa 1,5x.';
-AB.spindash.fn=function(u,t){sfxAll('spindash');const n=u.sd||0,dmg=Math.round((100+25*n)*(u.card==='supersonic'?1.5:1));u.sd=n+1;if(!G.units.includes(t))return;proj(u,t,'💨');log('Spin Dash #'+(n+1)+' no turno: '+dmg+' de dano');hit(u,t,dmg)};
+{AB.spindash.d='Causa 100 de dano em um alvo. Cada novo uso seguido no mesmo alvo, no mesmo turno, causa +25: 100, 125, 150, 175... O acúmulo zera se trocar de alvo ou no turno seguinte. Super Sonic causa 1,5x.';
+AB.spindash.fn=function(u,t){sfxAll('spindash');const n=u.sdT===t.id?u.sd||0:0;u.sdT=t.id;const dmg=Math.round((100+25*n)*(u.card==='supersonic'?1.5:1));u.sd=n+1;if(!G.units.includes(t))return;proj(u,t,'💨');log('Spin Dash #'+(n+1)+' no turno: '+dmg+' de dano');hit(u,t,dmg)};
 const st=startTurn;startTurn=function(){G.units.forEach(x=>x.sd=0);return st.apply(this,arguments)};}
 ;
 /* ===== Pets proibidos contra Disbelief Papyrus ===== */
@@ -332,3 +332,80 @@ const st=startTurn;startTurn=function(){G.units.forEach(x=>x.sd=0);return st.app
 ;
 /* aviso das cartas (vem do index.html) com o mesmo texto dos pets */
 document.getElementById('menu').addEventListener('click',()=>{const m=document.getElementById('bossmsg');if(m&&m.textContent.startsWith('Monstros não'))m.textContent=m.textContent.replace('Monstros não','Monstros de Undertale não')});
+;
+/* ===== Tropa Ellie Rose, novo Ellry e conquista Dupla Criminosa ===== */
+{const P=a=>a[Math.floor(Math.random()*a.length)];
+SPR.elliet='ellie-padrao.webp';SPR.elliePoder='ellie-possessao.webp';CARDIMG.elliet='ellie-carta.webp';
+const PAS=['🎛️ Classe: Controle','🤸 Reflexos Imprevisíveis: ao receber um ataque básico, sofre 100%, 90%, 80%, 70%, 60% ou 50% do dano (1/6 cada).','💰 Ladra de Elixir: a cada turno do adversário, 1/6 de chance de roubar 1 elixir dele (você recebe no seu turno).'];
+CARDS.elliet={name:'Ellie Rose',img:SPR.elliet,card:CARDIMG.elliet,hp:850,atk:80,cost:4,emoji:'❤️',uni:'Henry',abs:['lacos','tk','spunch','posse','posse2','soltar','fusao'],pas:PAS};
+for(const k of ['spunch','fusao'])if(!CARDS.henry.abs.includes(k))CARDS.henry.abs.push(k);
+CARDS.ellry={name:'Ellry',img:SPR.ellry,card:CARDIMG.henry,hp:1000,atk:80,cost:0,emoji:'💞',uni:'Henry',abs:['teleport','arsenal','ajuda','tk','posse','posse2','soltar'],pas:[...CARDS.henry.pas,...PAS.slice(1),'💪 Fusão: +15% de dano nas habilidades ativas.']};
+if(!ALLT.includes('elliet'))ALLT.splice(ALLT.indexOf('henry')+1,0,'elliet');
+ACHS.push({id:'dupla_criminosa',name:'Dupla criminosa',desc:'Faça a fusão Ellry pela primeira vez.',reward:{type:'troop',id:'elliet',label:'Tropa Ellie Rose'},requires:null,banner:'ellie-conquista.webp',soImg:1,on:'ellry',check:e=>e.side==='p'});
+
+const inimigos=u=>G.units.filter(t=>t.side!==u.side&&t.hp>0),controlavel=t=>!t.sov&&!(G.mode==='boss'&&t.card===BOSS),presos=u=>u.posse||[];
+const libre=u=>inimigos(u).filter(t=>controlavel(t)&&!presos(u).includes(t.id));
+const fraca=u=>u.hp<=u.max*.33;
+function soltar(u){for(const id of presos(u)){const t=G.units.find(x=>x.id===id);if(t)t.fx=t.fx.filter(f=>!(f.k==='stun'&&f.v===u.id))}u.posse=[]}
+function prender(u,t){(u.posse=u.posse||[]).push(t.id);fxAdd(t,'stun',9999,u.id);pop(t,'🌀 Possuído')}
+/* mantém a paralisia e solta quando Ellie cai, morre ou fica com pouca vida */
+let donos=[];
+function vigia(){if(!G||!G.units||NET.role==='guest')return;for(const u of G.units)if(presos(u).length&&!donos.includes(u))donos.push(u);
+ donos=donos.filter(u=>{if(!presos(u).length)return false;if(!G.units.includes(u)||u.hp<=0||fraca(u)){soltar(u);return false}
+  u.posse=u.posse.filter(id=>G.units.some(x=>x.id===id));for(const id of u.posse){const t=G.units.find(x=>x.id===id);if(!has(t,'stun'))fxAdd(t,'stun',9999,u.id)}return true})}
+
+const hab2=(k,n,c,t,e,d,fn,ok)=>AB[k]={n,c,t,e,d,fn,ok};
+hab2('lacos','Laços de Confiança +',1,'none','💞','Recupera 150 HP de Henry.',u=>{G.units.filter(x=>x.side===u.side&&(x.card==='henry'||x.card==='ellry')).forEach(x=>{heal(x,150);pop(x,'💞')})},u=>G.units.some(x=>x.side===u.side&&(x.card==='henry'||x.card==='ellry')));
+hab2('tk','Telecinese',2,'enemy','🫳','50 de dano. Depois, 50%: arremessa o alvo contra outro inimigo (+150 de dano nele); 50%: joga o alvo em outro lugar do campo.',(u,t)=>{hit(u,t,50);const vivo=G.units.includes(t),mexe=vivo&&controlavel(t);
+ if(Math.random()<.5){const o=inimigos(u).filter(x=>x!==t);if(o.length){const a=P(o);if(mexe){t.x=Math.max(10,Math.min(90,a.x+8));t.y=a.y}pop(a,'💥 Colisão');hit(u,a,150)}else log('Telecinese: ninguém para colidir')}
+ else if(mexe){t.x=R(12,88);t.y=t.side==='p'?R(60,85):R(15,40);pop(t,'🌪️')}},u=>inimigos(u).length>0);
+hab2('spunch','Stickmin Punch',2,'enemy','👊','130 de dano. Se Henry e Ellie baterem no mesmo alvo na mesma rodada, causa um bônus de 80 a 200.',(u,t)=>{const k=u.side+t.id,m=(G.soco=G.soco||{})[k];hit(u,t,130);
+ if(m&&m.n===G.n&&m.u!==u.id){delete G.soco[k];if(G.units.includes(t)){const b=P([80,90,100,120,150,200]);log('👊 Golpe combinado: +'+b);bigMsg('👊 GOLPE COMBINADO +'+b,'');hit(u,t,b)}}else G.soco[k]={u:u.id,n:G.n}},u=>inimigos(u).length>0);
+const podePrender=(u,t)=>!fraca(u)&&(t?t.side!==u.side&&libre(u).includes(t):libre(u).length>0);
+hab2('posse','Possessão Telecinética',3,'enemyU','🌀','Paralisa um inimigo até você soltar (depois dá para pegar um 2º de graça). Ellie sofre +25% de dano por inimigo preso. Desliga com 33% de HP ou menos. Não funciona em soberanos e chefes.',(u,t)=>{if(podePrender(u,t))prender(u,t)},(u,t)=>!presos(u).length&&podePrender(u,t));
+hab2('posse2','Possessão: 2º alvo',0,'enemyU','🌀','Prende um segundo inimigo.',(u,t)=>{if(podePrender(u,t))prender(u,t)},(u,t)=>presos(u).length===1&&podePrender(u,t));
+hab2('soltar','Libertar inimigos',0,'none','🔓','Solta os inimigos presos pela Possessão.',u=>soltar(u),u=>presos(u).length>0);
+
+const parceiro=u=>G.units.find(x=>x.side===u.side&&x.card===(u.card==='henry'?'elliet':'henry'));
+function virarEllry(h,hp){h.card='ellry';h.abs=CARDS.ellry.abs.slice();h.fused=0;h.max=1000;h.hp=Math.min(1000,hp+150);h.sk=null;h.skin=null;pop(h,'💞 ELLRY');bigMsg('💞 ELLRY 💞','');sfxAll('xform');log('💞 Henry e Ellie se fundiram em Ellry');achEmit('ellry',{side:h.side})}
+hab2('fusao','Fusão',0,'none','💞','Com Henry ou Ellie com 1/3 da vida ou menos, os dois viram Ellry.',u=>{const o=parceiro(u);if(!o)return;const h=u.card==='henry'?u:o,e=h===u?o:u,hp=Math.max(h.hp,e.hp);soltar(e);G.units=G.units.filter(x=>x!==e);if(G.view===e)G.view=h;if(G.sel&&G.sel.u===e)G.sel={u:h};virarEllry(h,hp)},u=>{const o=parceiro(u);return!!o&&(u.hp<=u.max/3||o.hp<=o.max/3)});
+/* fusão do The Wall agora gera o novo Ellry */
+wallRoll=function(){const r=G.realm;if(!r||r.kind!=='wall'||r.rolled||r.n!==r.dur-1)return;r.rolled=1;if(Math.random()>=.5)return;const h=G.units.find(x=>x.id===r.cid&&x.card==='henry'),el=G.units.find(x=>x.card==='ellie'&&r.tmp.includes(x));if(!h||!el)return;kill(el);virarEllry(h,h.hp)};
+const comoHenry=f=>function(t){if(!t||t.card!=='ellry')return f.apply(this,arguments);t.card='henry';try{return f.apply(this,arguments)}finally{t.card='ellry'}};
+henryEnter=comoHenry(henryEnter);henryIn=comoHenry(henryIn);
+/* a Ellie invocável não aparece para quem tem a tropa no deck */
+const temTropa=s=>!!(G&&G.deck&&G.deck[s]&&G.deck[s].includes('elliet'));
+const cs=canSum;canSum=function(s,e){return e.id==='ellie'&&temTropa(s)?false:cs.apply(this,arguments)};
+const sp=spawn;spawn=function(s,id){return id==='ellie'&&temTropa(s)?null:sp.apply(this,arguments)};
+/* dano: +15% Ellry, Reflexos no ataque básico, peso da Possessão */
+let ativa=null,basico=null;
+const ua=useAb;useAb=function(u){const a=ativa;ativa=u;try{return ua.apply(this,arguments)}finally{ativa=a;vigia()}};
+const at=attack;attack=function(u){basico=u;try{return at.apply(this,arguments)}finally{basico=null}};
+const ht=_hit;_hit=function(u,t,a){if(u===ativa&&u.card==='ellry')a=Math.round(a*1.15);if(u===basico&&(t.card==='elliet'||t.card==='ellry'))a=Math.round(a*P([1,.9,.8,.7,.6,.5]));return ht.call(this,u,t,a)};
+const rw=_raw;_raw=function(t,a){const n=presos(t).length;if(n)a=Math.round(a*(1+.25*n));const r=rw.call(this,t,a);if(n&&fraca(t))soltar(t);return r};
+const st2=startTurn;startTurn=function(s){const r=st2.apply(this,arguments);if(NET.role!=='guest'){const o=s==='p'?'e':'p';
+ if(G.roubo&&G.roubo[s]){G.el[s]+=G.roubo[s];G.roubo[s]=0}
+ for(const u of G.units)if(u.side===o&&(u.card==='elliet'||u.card==='ellry')&&G.el[s]>=1&&Math.random()<1/6){G.el[s]--;(G.roubo=G.roubo||{})[o]=(G.roubo[o]||0)+1;pop(u,'💰 +1 elixir');log('💰 Ladra de Elixir')}vigia();render()}return r};
+const bh=bondHeal;bondHeal=function(u,a){bh.apply(this,arguments);G.units.filter(x=>x.side===u.side&&x.card==='ellry').forEach(x=>healX(x,a))};
+const rd2=render;render=function(){vigia();return rd2.apply(this,arguments)};
+/* possuindo: Ellie só usa Laços (e os botões da própria Possessão) */
+const travada=u=>u.card==='elliet'&&presos(u).length>0;
+for(const k of ['tk','spunch','fusao']){const a=AB[k],ok=a.ok,fn=a.fn;a.ok=function(u){return !travada(u)&&ok.apply(this,arguments)};a.fn=function(u){if(!travada(u))return fn.apply(this,arguments)}}
+const at2=attack;attack=function(u){if(travada(u)){u.acted=true;pop(u,'🌀 Concentrada');render();return}return at2.apply(this,arguments)};
+const sf=spriteFor;spriteFor=function(u){if(u.card==='elliet'&&presos(u).length)return SPR.elliePoder;return sf.apply(this,arguments)};}
+
+;
+/* galeria do menu: sprite de telecinese da Ellie */
+{const cm=cardMenu;cardMenu=function(id){const r=cm.apply(this,arguments);const g=id==='elliet'&&document.querySelector('#mbody .cmspr');if(g){const f=g.firstElementChild.cloneNode(true);f.querySelector('img').src=SPR.elliePoder;const t=[...f.childNodes].reverse().find(n=>n.textContent.trim()==='Normal');if(t)t.textContent='Telecinese';g.appendChild(f)}return r};}
+
+;
+/* carta do Ellry mostra o sprite dele; Telecinese não mira soberanos nem chefes */
+{CARDS.ellry.card=SPR.ellry;
+const movel=t=>!t.sov&&!(G.mode==='boss'&&t.card===BOSS),a=AB.tk,fn=a.fn;
+a.d+=' Não pode mirar soberanos nem chefes.';
+a.ok=(u,t)=>u.card==='elliet'&&(u.posse||[]).length?false:t?t.side!==u.side&&t.hp>0&&movel(t):G.units.some(x=>x.side!==u.side&&x.hp>0&&movel(x));
+a.fn=function(u,t){if(!a.ok(u,t)){G.el[u.side]+=a.c;return}return fn.apply(this,arguments)};}
+
+;
+/* galeria do Henry sem os sprites de Dave Panpa, Ellie e Ellry */
+{const cm=cardMenu;cardMenu=function(id){const r=cm.apply(this,arguments);if(id==='henry')document.querySelectorAll('#mbody .cmspr figure').forEach(f=>{if(/Dave Panpa|Ellie Rose|Ellry/.test(f.textContent))f.remove()});return r};}
