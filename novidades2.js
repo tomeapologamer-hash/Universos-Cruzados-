@@ -347,7 +347,7 @@ const inimigos=u=>G.units.filter(t=>t.side!==u.side&&t.hp>0),controlavel=t=>!t.s
 const libre=u=>inimigos(u).filter(t=>controlavel(t)&&!presos(u).includes(t.id));
 const fraca=u=>u.hp<=u.max*.33;
 function soltar(u){for(const id of presos(u)){const t=G.units.find(x=>x.id===id);if(t)t.fx=t.fx.filter(f=>!(f.k==='stun'&&f.v===u.id))}u.posse=[]}
-function prender(u,t){(u.posse=u.posse||[]).push(t.id);fxAdd(t,'stun',9999,u.id);pop(t,'🌀 Possuído')}
+function elliePrender(u,t){(u.posse=u.posse||[]).push(t.id);fxAdd(t,'stun',9999,u.id);pop(t,'🌀 Possuído')}
 /* mantém a paralisia e solta quando Ellie cai, morre ou fica com pouca vida */
 let donos=[];
 function vigia(){if(!G||!G.units||NET.role==='guest')return;for(const u of G.units)if(presos(u).length&&!donos.includes(u))donos.push(u);
@@ -362,8 +362,8 @@ hab2('tk','Telecinese',2,'enemy','🫳','50 de dano. Depois, 50%: arremessa o al
 hab2('spunch','Stickmin Punch',2,'enemy','👊','130 de dano. Se Henry e Ellie baterem no mesmo alvo na mesma rodada, causa um bônus de 80 a 200.',(u,t)=>{const k=u.side+t.id,m=(G.soco=G.soco||{})[k];hit(u,t,130);
  if(m&&m.n===G.n&&m.u!==u.id){delete G.soco[k];if(G.units.includes(t)){const b=P([80,90,100,120,150,200]);log('👊 Golpe combinado: +'+b);bigMsg('👊 GOLPE COMBINADO +'+b,'');hit(u,t,b)}}else G.soco[k]={u:u.id,n:G.n}},u=>inimigos(u).length>0);
 const podePrender=(u,t)=>!fraca(u)&&(t?t.side!==u.side&&libre(u).includes(t):libre(u).length>0);
-hab2('posse','Possessão Telecinética',3,'enemyU','🌀','Paralisa um inimigo até você soltar (depois dá para pegar um 2º de graça). Ellie sofre +25% de dano por inimigo preso. Desliga com 33% de HP ou menos. Não funciona em soberanos e chefes.',(u,t)=>{if(podePrender(u,t))prender(u,t)},(u,t)=>!presos(u).length&&podePrender(u,t));
-hab2('posse2','Possessão: 2º alvo',0,'enemyU','🌀','Prende um segundo inimigo.',(u,t)=>{if(podePrender(u,t))prender(u,t)},(u,t)=>presos(u).length===1&&podePrender(u,t));
+hab2('posse','Possessão Telecinética',3,'enemyU','🌀','Paralisa um inimigo até você soltar (depois dá para pegar um 2º de graça). Ellie sofre +25% de dano por inimigo preso. Desliga com 33% de HP ou menos. Não funciona em soberanos e chefes.',(u,t)=>{if(podePrender(u,t))elliePrender(u,t)},(u,t)=>!presos(u).length&&podePrender(u,t));
+hab2('posse2','Possessão: 2º alvo',0,'enemyU','🌀','Prende um segundo inimigo.',(u,t)=>{if(podePrender(u,t))elliePrender(u,t)},(u,t)=>presos(u).length===1&&podePrender(u,t));
 hab2('soltar','Libertar inimigos',0,'none','🔓','Solta os inimigos presos pela Possessão.',u=>soltar(u),u=>presos(u).length>0);
 
 const parceiro=u=>G.units.find(x=>x.side===u.side&&x.card===(u.card==='henry'?'elliet':'henry'));
@@ -409,3 +409,11 @@ a.fn=function(u,t){if(!a.ok(u,t)){G.el[u.side]+=a.c;return}return fn.apply(this,
 ;
 /* galeria do Henry sem os sprites de Dave Panpa, Ellie e Ellry */
 {const cm=cardMenu;cardMenu=function(id){const r=cm.apply(this,arguments);if(id==='henry')document.querySelectorAll('#mbody .cmspr figure').forEach(f=>{if(/Dave Panpa|Ellie Rose|Ellry/.test(f.textContent))f.remove()});return r};}
+
+;
+/* ===== Proteção: tropa com vida zerada nunca fica presa no campo ===== */
+{const zumbi=t=>t&&t.hp<=0&&!t.sov&&!t.tf&&!t.cage&&!t.duo&&G.units.includes(t);
+const tirar=t=>{G.units=G.units.filter(x=>x!==t);if(G.sel===t)G.sel=null;if(G.view===t)G.view=null};
+const dv=die;die=function(t){if(!t||t._dying)return dv(t);let r;try{r=dv(t)}catch(e){console.error(e);log('⚠️ Erro na morte de '+C(t).name+': '+e.message)}
+ if(zumbi(t)){tirar(t);render()}return r};
+const sv=_startTurn;_startTurn=function(s){for(const t of G.units.filter(zumbi))die(t);return sv(s)}}
