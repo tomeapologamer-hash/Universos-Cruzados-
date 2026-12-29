@@ -449,3 +449,167 @@ function poupar(){const m=chefe(),g=G;if(!pode(m)||g.t!=='p'||g.rap||g.over)retu
 const r0=render;render=function(){const r=r0.apply(this,arguments);const m=chefe(),ab=document.querySelector('#panel .ab');
  if(m&&ab&&G.view===m){const b=document.createElement('button');b.id='btpoupar';b.textContent='Poupar';b.disabled=!(pode(m)&&G.t==='p'&&!G.rap&&!G.over);b.style.cssText='display:block;width:100%;margin:4px 0;'+(b.disabled?'opacity:.4':'color:#ff0;border-color:#ff0');b.onclick=e=>{e.stopPropagation();poupar()};
   ab.insertBefore(b,ab.querySelector(':scope>div'))}return r};}
+
+;
+/* ===== Ellie Rose: custo da Possessão ===== */
+{const st=startTurn;startTurn=function(s){const r=st.apply(this,arguments);
+ if(NET.role!=='guest'&&!G.over&&!G.prep){for(const u of G.units.slice()){const n=(u.posse||[]).filter(id=>G.units.some(x=>x.id===id)).length;
+  if((u.card!=='elliet'&&u.card!=='ellry')||u.side!==s||!n)continue;const d=25*Math.min(2,n);u.hp-=d;pop(u,'🌀 -'+d);log(C(u).name+' perde '+d+' de vida pela Possessão');if(u.hp<=0)die(u)}
+  render()}
+ return r};
+AB.posse.d+=' A cada turno seu, Ellie Rose ou Ellry perde 25 de vida por inimigo preso (máx. 50).';}
+/* ===== Monika: Monificação (máx. 2 Mini Monikas; chefe sem limite) ===== */
+{AB.bug.n='Monificação';AB.bug.d+=' Limite de 2 Mini Monikas na arena.';
+const cheio=u=>!(G.mode==='boss'&&u.side==='e')&&G.units.filter(x=>x.card==='mini'&&x.side===u.side).length>=2;
+const ok=AB.bug.ok;AB.bug.ok=function(u){return !cheio(u)&&(!ok||ok.apply(this,arguments))};
+const cu=canUse;canUse=function(u,k){return !(k==='bug'&&cheio(u))&&cu.apply(this,arguments)};
+unbug=function(x){const f=x.tf;Object.assign(x,{card:f.card,side:f.side,hp:f.hp,max:f.max,atk:f.atk,abs:f.abs,fx:f.fx,cd:f.cd,acted:false,fresh:false});delete x.tf;delete x.tfT;log(C(x).name+' voltou da Monificação');pop(x,'↩️')};}
+
+;
+/* ===== Boss Monika: 2000 na fase 1, só ataques na descrição, sem invocação permanente ===== */
+{BOSSES.monika.hp=2000;BOSSES.monika.d='Fase 1: 2.000 de vida. Fase 2: 3.000. Luta ao lado de Sayori, Yuri e Natsuki.';
+const INV=['natsukiChr','yuriChr','hangar','giveLife','joinUs','guardia','protetor','violaxum','despertar','ajuda'];
+const luta=()=>!!G&&G.mode==='boss'&&BOSS==='monika';
+/* nenhuma carta inimiga (nem cópia) usa habilidade de invocar */
+const bt=bot;bot=function(){if(luta())for(const u of G.units)if(u.side==='e')u.abs=u.abs.filter(k=>!INV.includes(k));return bt.apply(this,arguments)};
+/* qualquer outra tropa que surja do lado do Boss é temporária */
+let montando=false;const ib=iniciarBoss;iniciarBoss=function(){montando=true;try{return ib.apply(this,arguments)}finally{montando=false}};
+const sp=spawn;spawn=function(s,id,o){const u=sp.apply(this,arguments);if(u&&s==='e'&&!montando&&id!=='minis'&&luta()&&!(o&&o.timed))fxAdd(u,'timed',2);return u};
+/* descrição do Boss e das garotas: só os ataques */
+const rd=render;render=function(){const v=G&&G.view;if(!(luta()&&v&&v.boss&&!v.tf))return rd.apply(this,arguments);
+ const c=CARDS[v.card],p=c.pas;c.pas=[];try{return rd.apply(this,arguments)}finally{c.pas=p}};}
+
+;
+/* Boss Monika: o Arquivo Corrompido não copia a Sayori (nem a Natsuki e a Yuri) */
+{const fn=AB.arq.fn;AB.arq.fn=function(u){if(!(G.mode==='boss'&&BOSS==='monika'&&u.side==='e'))return fn.apply(this,arguments);
+ const d=G.deck.p;G.deck.p=d.filter(id=>!['sayori','sayori2','natsuki','yuri'].includes(id));try{return fn.apply(this,arguments)}finally{G.deck.p=d}};}
+
+;
+/* ===== MODIFICADORES: Estratégia Tripla e Proteção ao Líder ===== */
+{const MOD={tripla:false,prot:false};window.MODS=MOD;
+const INFO={tripla:['🎲 Estratégia Tripla','Monte o deck escolhendo 1 entre 3 opções, só com o que você desbloqueou.'],prot:['🛡️ Proteção ao Líder','O Soberano não pode ser afetado enquanto tiver tropa aliada no campo.']};
+const box=document.createElement('div');box.style.cssText='width:100%;text-align:center';let aberto=false;
+function draw(){const n=Object.keys(MOD).filter(k=>MOD[k]).length;
+ box.innerHTML='<button class="mb" data-k="_" style="display:block;margin:6px auto">🧩 Modificadores: '+(n?n+' ativo'+(n>1?'s':''):'nenhum')+'</button>'+(aberto?Object.entries(INFO).map(([k,[t,d]])=>'<button class="mb tg'+(MOD[k]?' sel':'')+'" data-k="'+k+'" style="display:block;margin:6px auto;width:min(300px,90%)">'+(MOD[k]?'✓ ':'')+t+'<br><small>'+d+'</small></button>').join(''):'')}
+box.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k==='_')aberto=!aberto;else MOD[k]=!MOD[k];draw()};draw();
+const por=()=>{const m=document.querySelector('[data-mab]');if(m&&m.parentNode.nextSibling!==box)m.parentNode.after(box)};
+new MutationObserver(por).observe(document.body,{childList:true,subtree:true});por();
+
+/* sorteio */
+function escolher(titulo,ids,info){return new Promise(ok=>{const o=document.createElement('div');o.id='draft';
+ o.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0b14;color:#fff;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px';
+ const h=document.createElement('h3');h.textContent=titulo;const r=document.createElement('div');r.style.cssText='display:flex;gap:8px;justify-content:center;width:100%';o.append(h,r);
+ for(const id of shuf(ids).slice(0,3)){const b=document.createElement('button');b.className='mb';b.dataset.id=id;b.style.cssText='flex:1;max-width:200px;min-width:0;margin:0';b.innerHTML=info(id);b.onclick=e=>{e.stopPropagation();o.remove();ok(id)};r.append(b)}
+ const x=document.createElement('button');x.className='mb';x.textContent='Cancelar';x.onclick=e=>{e.stopPropagation();o.remove();ok(null)};o.append(x);document.body.append(o)})}
+const carta=id=>{const c=CARDS[id];return'<img src="'+(c.card||c.img)+'" style="width:100%;max-height:200px;object-fit:contain" alt=""><br><b>'+c.name+'</b><br><small>❤️'+c.hp+' ⚔️'+c.atk+(c.sov?'':' · '+c.cost+'💧')+'</small>'};
+async function sortear(sobrev){const cards=[];
+ for(let i=1;i<=8;i++){const pool=ALLT.filter(id=>!cards.includes(id)&&!locked('troop',id)&&!dbClash(cards.concat(id)));
+  const id=await escolher('Tropa '+i+' de 8',pool,carta);if(!id)return null;cards.push(id)}
+ let sov='monika';if(!sobrev){sov=await escolher('Escolha o Soberano',ALLS.filter(s=>!locked('sov',s)&&!senpaiClash(cards,s)),carta);if(!sov)return null}
+ const pets=Object.keys(PETS).filter(hasPet);const pet=await escolher('Escolha o pet',pets,id=>'<b>'+PETS[id].n+'</b><br><small>'+PETS[id].d+'</small>');if(!pet)return null;
+ return{cards,sov,pet}}
+function comPet(pet,f){const antes=ST.get('uc_eq',null),e=Object.assign({},antes||{},{pet});ST.set('uc_eq',e);try{return f()}finally{ST.set('uc_eq',antes||{})}}
+
+/* contra bot */
+let ocupado=false;const ini=init;init=function(dk,sv,edk,esv,eqs){
+ const boss=chamandoBoss||(!dk&&BOSS);const a=arguments;
+ const marcar=()=>{if(G)G.prot=MOD.prot&&G.mode!=='boss'};
+ if(!MOD.tripla||eqs||boss){const r=ini.apply(this,a);marcar();return r}
+ if(ocupado)return;ocupado=true;BOSS=null;
+ sortear(MODO==='sobrev').then(d=>{ocupado=false;if(!d)return showMenu();document.querySelector('#menu').style.display='none';comPet(d.pet,()=>ini(d.cards,d.sov,edk,esv));marcar();render()})};
+
+/* online: anfitrião sorteia antes de criar a sala */
+let meu=null;const cr=createRoom;createRoom=function(n){
+ if(n)return cr(n);meu=null;if(!MOD.tripla)return cr();
+ sortear(MODO==='sobrev').then(d=>{if(!d)return;meu=d;const sd=selDeck;selDeck=()=>({cards:d.cards,sov:d.sov});try{cr()}finally{selDeck=sd}})};
+const hi=hostInit;hostInit=function(){return meu?comPet(meu.pet,()=>hi()):hi()};
+/* o convidado sorteia quando o anfitrião avisa */
+const om=onMsg;onMsg=function(c,m){
+ if(m&&NET.role==='host'&&m.t==='hello'&&meu&&!m.draft&&!NET.started){clearTimeout(NET.to);c.send({t:'draft',sobrev:NET.modo==='sobrev'});return}
+ if(m&&NET.role==='guest'&&m.t==='draft'){if(ocupado)return;ocupado=true;sortear(m.sobrev).then(d=>{ocupado=false;if(!d){leaveNet(true);return showMenu()}
+   NET.dk={cards:d.cards,sov:d.sov};c.send({t:'hello',draft:1,rep:repOn(),pet:d.pet,v:PV,tok:NET.tok,cards:d.cards,sov:d.sov,eq:loadout()})});return}
+ return om.apply(this,arguments)};
+
+/* Proteção ao Líder */
+const prot=t=>!!(G&&G.prot&&t&&t.sov&&G.units.some(x=>x.side===t.side&&!x.sov&&!x.cage&&x.hp>0));
+const rw=_raw;_raw=function(t,a){if(prot(t)){pop(t,'🛡️');return}return rw.apply(this,arguments)};
+const lg=legal;legal=function(u,m,t){return!(t.side!==u.side&&prot(t))&&lg.apply(this,arguments)};
+const RUINS=['poison','burn','stun','mark','fmark','silence','manip','nullp','soulless'];
+const fa=fxAdd;fxAdd=function(u,k){if(RUINS.includes(k)&&prot(u))return;return fa.apply(this,arguments)};}
+
+;
+/* ===== BOT EQUILIBRADO (só contra o bot; Boss Fight e online não mudam) ===== */
+{const contraBot=()=>!!G&&G.mode!=='boss'&&!NET.role;
+const menor=a=>a.slice().sort((x,y)=>x.hp-y.hp)[0];
+function alvo(u,k,ts){const t=AB[k]&&AB[k].t;
+ if(k!=='atk'&&t==='ally')return ts.slice().sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];
+ if(t==='enemyU')return ts.slice().sort((x,y)=>(y.atk||0)-(x.atk||0))[0];
+ if(Math.random()<.25)return pick(ts);
+ const mata=ts.filter(x=>x.hp<=(u.atk||0));return mata.find(x=>x.sov)||menor(mata.length?mata:ts)}
+const pronta=(u,k)=>{const a=AB[k];if(!a||!canUse(u,k))return null;
+ /* cura só quando há aliado ferido */
+ if(a.t==='ally'){const ts=targets(u,k).filter(x=>x.hp<x.max);return ts.length?ts:null}
+ if(['self','none'].includes(a.t))return !a.ok||a.ok(u,u)?[u]:null;
+ const ts=targets(u,k);return ts.length?ts:null};
+const usar=async u=>{for(const k of shuf(u.abs)){if(Math.random()<.3)continue;const ts=pronta(u,k);if(!ts)continue;
+  if(['self','none'].includes(AB[k].t))useAb(u,k);else useAb(u,k,alvo(u,k,ts));render();await sleep(550);return}};
+const antes=bot;bot=async function(){if(!contraBot())return antes.apply(this,arguments);
+ const g=G,vale=()=>G===g&&G.t==='e'&&!G.over;await sleep(600);while(G.modal&&!G.over)await sleep(150);
+ /* quantas tropas invocar varia a cada turno: 0, 1 ou 2 (sem tropa em campo, pelo menos 1) */
+ const semTropa=!G.units.some(x=>x.side==='e'&&!x.sov),r=Math.random();
+ let vagas=r<.15?0:r<.75?1:2;if(semTropa)vagas=Math.max(1,vagas);
+ for(const id of shuf(G.deck.e)){if(!vale())return;if(!vagas)break;if(canSummon('e',id)){summon('e',id);vagas--;await sleep(500)}}
+ /* depois, em ordem sorteada, cada um pode usar habilidade e ataca */
+ const ordem=shuf(G.units.filter(x=>x.side==='e'));
+ for(const u of ordem){while(G.rap&&vale())await sleep(200);if(!vale())return;if(!G.units.includes(u))continue;
+  await usar(u);if(!vale())return;
+  if(G.units.includes(u)&&canAtk(u)){const ts=targets(u,'atk');if(ts.length){attack(u,alvo(u,'atk',ts));render();await sleep(550)}}}
+ while(G.rap&&vale())await sleep(200);if(vale())endTurn()};}
+
+;
+/* ===== O bot sorteia um pet da loja a cada partida ===== */
+{const LOJA=['pea','chao','helpy','temmie','dog'];
+const sortear=()=>{if(G&&!G.petBot&&G.pets&&G.mode!=='boss'&&!NET.role){G.petBot=1;G.pets.e=pick(LOJA.filter(id=>PETS[id]))}};
+const st=startTurn;startTurn=function(){sortear();return st.apply(this,arguments)};
+const rd=render;render=function(){sortear();return rd.apply(this,arguments)};}
+
+;
+/* ===== Ícone das cartas com buff (Monika vs Senpai e Cyberg Sam) ===== */
+{const ch=cardHTML;cardHTML=function(id,w,skin){const l=loadout();
+ if(id==='monika'&&l.mvs)return ch(id,w,'mvs');if(id==='sam'&&l.cybersam)return ch(id,w,'cyb');return ch(id,w,skin)};}
+/* ===== Ajustes do buff Cyberg Sam ===== */
+AB.bolassam.c=3;
+AB.pinkbean.d='Causa 450 de dano a uma tropa inimiga.';AB.pinkbean.fn=(u,t)=>hit(u,t,450);
+
+;
+/* ===== MANUAL ===== */
+{const FASES={sans:[['lbsans','Last Breath (buff)']],sayori:[['sayori2','Fase 2']],sonic:[['supersonic','Super Sonic']],henry:[['ellry','Fusão Ellry']],elliet:[['ellry','Fusão Ellry']],bear:[['atrocity','ATROCITY']],william:[['springtrap','Springtrap'],['scraptrap','Scraptrap']],senpaiT:[['spiritSenpai','Spirit Senpai']],undyne:[['undying','Undying']],verity:[['arrival','The Arrival']],
+ papyrus:[1,2,3,4].map(n=>['dpap'+n,'Disbelief: Fase '+n])};
+const QUEM={natsuki:['Monika (natsuki.chr)','Sayori Fase 2 (natsuki.chr)'],yuri:['Monika (yuri.chr)','Sayori Fase 2 (yuri.chr)'],minis:['Sayori e Sayori Fase 2 (Chibi Mini Sayori)'],mini:['Monika (Monificação)'],alien:['Dave Mustaine (Hangar 18)'],freddy:['Puppet (Give Life)','William, Springtrap e Scraptrap (Join Us for a Bite)'],lilly:['Cordelius (Guardiã do Vale)'],trunk:['Cordelius (Protetor da Floresta)'],bear:['Sam (Despertar dos Bears)'],atrocity:['Um Bear pode se transformar nele'],gaster:['Sans, ao virar Last Breath'],morcego:['Ozzy Osbourne (Bat Army)'],panpa:['Henry (The Wall)'],ellie:['Henry (The Wall)'],bacteria:['Henry (Backrooms)'],falsity:['Verity (Seus Amigos)'],curiosity:['Verity (Seus Amigos)'],lovity:['Verity (Seus Amigos)'],cruelty:['Verity (Seus Amigos)'],lordverity:['Verity (Seus Amigos)'],holobob:['Bear e Atrocity com o buff Cyberg Sam'],alucsans:['Disbelief Papyrus (Sans...?)'],alucund:['Disbelief Papyrus (Undyne...?)']};
+for(const e of SUMMONABLES)(QUEM[e.id]=QUEM[e.id]||[]).includes('Henry e Ellry (Ajuda Inesperada)')||QUEM[e.id].push('Henry e Ellry (Ajuda Inesperada)');
+const uni=a=>[...new Set(a)].filter(id=>CARDS[id]);
+/* bosses e mini bosses: [nome da aba, vida, ataques, passivas, fase do sprite] */
+const mm=c=>BOSSES.monika.minis.find(m=>m.card===c);
+const FB={monika:[['Fase 1',2000,()=>BOSSES.monika.abs],['Fase 2',3000,()=>[...BOSSES.monika.abs,'jumpscare'],['Os ataques ficam 50% mais fortes.']]],
+ cybsam:[['',5000,()=>BOSSES.cybsam.abs,['Usa 2 habilidades por turno.']]],
+ bossdb:[['Fase 1',1,['db_chuva','db_blue','db_osso'],['🦴 Proteção Óssea: 10 cargas de esquiva.','Usa 2 poderes por turno.'],0],
+  ['Fase 2',1500,['db_chuva','db_blue','db_osso','db_blaster','db_spag'],['☠️ Ataques aplicam veneno (20 por 3 rodadas).'],1],
+  ['Fase 3',2500,['db_chuva','db_blue','db_osso','db_blaster','db_spag'],['💪 +10% de dano.','🔥 Todos os poderes causam 25% mais dano.','🤝 Invoca Sans e Undyne. Enquanto um deles viver, Papyrus não pode ser atingido.'],2],
+  ['Fase 4',1500,['db_chuva','db_blue','db_osso','db_spag','puzzle','db_basq'],['🤝 Alma Amigável: golpe fatal deixa o alvo com 1 HP.'],3]]};
+const FM={natsuki:[['',1000,()=>mm('natsuki').abs]],sayori:[['',1000,()=>mm('sayori').abs]],yuri:[['',1000,()=>mm('yuri').abs]],holobob:[['',500,[],CARDS.holobob.pas]],alucsans:[['',1,[],['💨 8 esquivas.']]],alucund:[['',800,[],CARDS.alucund.pas]]};
+const CATS={B:['Bosses',()=>Object.keys(FB).filter(k=>BOSSES[k])],m:['Mini Bosses',()=>Object.keys(FM)],t:['Tropas',()=>uni(ALLT)],s:['Soberanos',()=>uni(ALLS)],i:['Invocáveis',()=>uni(Object.keys(QUEM))],p:['Pets',()=>Object.keys(PETS)],b:['Buffs',()=>Object.keys(BUFFS)]};
+const arte=(id,ph)=>{if(ph!==undefined){try{return spriteFor({card:id,ph,fx:[],side:'e'})}catch(e){}}return BOSSART[id]||CARDS[id].img};
+const dados=(cat,id)=>cat==='B'||cat==='m'?[CARDS[id].name,arte(id)]:cat==='p'?[PETS[id].n,PETSPR[id]]:cat==='b'?[BUFFS[id].n,BUFFS[id].plate]:[CARDS[id].name,CARDS[id].img];
+const o=document.createElement('div');o.id='manual';o.style.cssText='position:fixed;inset:0;z-index:99990;background:#0b0b14;color:#fff;overflow:auto;padding:12px;display:none;text-align:center';document.body.append(o);
+let cat=null,sel=null,fase=null;
+const btn=(d,t,extra='')=>'<button class="mb" data-m="'+d+'" style="margin:4px;width:auto;'+extra+'">'+t+'</button>';
+function ficha(){if(cat==='B'||cat==='m'){const fs=(cat==='B'?FB:FM)[sel],i=+fase||0,[,vida,abs,pas,ph]=fs[i],ks=typeof abs==='function'?abs():abs;
+ return(fs.length>1?fs.map((f,n)=>btn('f:'+n,f[0],n===i?'border-color:#ff0':'')).join('')+'<br>':'')+'<img src="'+arte(sel,ph)+'" style="max-width:180px;max-height:220px"><h2>'+CARDS[sel].name+'</h2><p>❤️ '+vida+'</p><div style="max-width:420px;margin:auto;text-align:left">'+(ks.length?'<h3>Ataques</h3>'+ks.map(k=>AB[k]?'<p>'+(AB[k].e||'✨')+' <b>'+AB[k].n+'</b><br>'+(AB[k].d||'')+'</p>':'').join(''):'')+(pas&&pas.length?'<h3>Passivas</h3>'+pas.map(t=>'<p>'+t+'</p>').join(''):'')+'</div>'}
+ if(cat==='p'||cat==='b'){const x=cat==='p'?PETS[sel]:BUFFS[sel],[n,img]=dados(cat,sel);return'<img src="'+img+'" style="max-width:180px;max-height:220px"><h2>'+n+'</h2>'+(x.a?'<b>'+x.a+'</b>':'')+'<p>'+x.d+'</p>'}
+ const id=fase||sel,c=CARDS[id],fs=FASES[sel]||[];
+ return(fs.length?btn('f:',CARDS[sel].name)+fs.map(([k,n])=>btn('f:'+k,n,k===fase?'border-color:#ff0':'')).join('')+'<br>':'')+'<img src="'+c.img+'" style="max-width:180px;max-height:220px"><h2>'+c.name+'</h2><p>❤️ '+c.hp+' · ⚔️ '+c.atk+(c.sov?' · Soberano':c.cost?' · '+c.cost+'💧':'')+(c.uni?' · '+c.uni:'')+'</p>'+(QUEM[id]?'<p><b>Invocado por:</b><br>'+QUEM[id].join('<br>')+'</p>':'')+'<div style="max-width:420px;margin:auto;text-align:left"><h3>Ativas</h3>'+((c.abs||[]).map(k=>AB[k]?'<p>'+(AB[k].e||'✨')+' <b>'+AB[k].n+'</b> ('+AB[k].c+'💧)<br>'+(AB[k].d||'')+'</p>':'').join('')||'<p>Nenhuma.</p>')+'<h3>Passivas</h3>'+((c.pas||[]).map(t=>'<p>'+t+'</p>').join('')||'<p>Nenhuma.</p>')+'</div>'}
+function draw(){o.innerHTML=btn('v','⬅ Voltar')+(sel?'<div>'+ficha()+'</div>':cat?'<h2>'+CATS[cat][0]+'</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px">'+CATS[cat][1]().map(id=>{const[n,img]=dados(cat,id);return'<div data-m="i:'+id+'" style="border:2px solid #888;border-radius:8px;padding:6px;cursor:pointer"><img src="'+img+'" style="width:100%;height:90px;object-fit:contain"><br><small>'+n+'</small></div>'}).join('')+'</div>':'<h2>📖 Manual</h2>'+Object.entries(CATS).map(([k,[n]])=>btn('c:'+k,n,'display:block;margin:8px auto;width:min(300px,90%)')).join(''))}
+o.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-m]');if(!b)return;const[a,v]=b.dataset.m.split(':');
+ if(a==='v'){if(sel)sel=fase=null;else if(cat)cat=null;else{o.style.display='none';return}}else if(a==='c')cat=v;else if(a==='i')sel=v;else fase=v||null;draw();o.scrollTop=0};
+const por=()=>{if(document.getElementById('manualb'))return;const d=[...document.querySelectorAll('#menu button')].find(b=>/\bDeck\b/.test(b.textContent)&&!b.closest('#mbody'));if(!d)return;const m=d.cloneNode(false);m.id='manualb';for(const a of [...m.attributes])if(a.name.startsWith('data-'))m.removeAttribute(a.name);m.textContent='📖 Manual';m.onclick=e=>{e.stopPropagation();cat=sel=fase=null;draw();o.style.display='block'};d.after(m)};
+new MutationObserver(por).observe(document.body,{childList:true,subtree:true});por();}
