@@ -467,7 +467,7 @@ unbug=function(x){const f=x.tf;Object.assign(x,{card:f.card,side:f.side,hp:f.hp,
 
 ;
 /* ===== Boss Monika: 2000 na fase 1, só ataques na descrição, sem invocação permanente ===== */
-{BOSSES.monika.hp=2000;BOSSES.monika.d='Fase 1: 2.000 de vida. Fase 2: 3.000. Luta ao lado de Sayori, Yuri e Natsuki.';
+{BOSSES.monika.hp=2000;BOSSES.monika.d='Fase 1: 2.000 de vida. Fase 2: 3.000. Na fase 1 luta ao lado de Sayori, Yuri e Natsuki.';
 const INV=['natsukiChr','yuriChr','hangar','giveLife','joinUs','guardia','protetor','violaxum','despertar','ajuda'];
 const luta=()=>!!G&&G.mode==='boss'&&BOSS==='monika';
 /* nenhuma carta inimiga (nem cópia) usa habilidade de invocar */
@@ -583,33 +583,72 @@ AB.pinkbean.d='Causa 450 de dano a uma tropa inimiga.';AB.pinkbean.fn=(u,t)=>hit
 
 ;
 /* ===== MANUAL ===== */
-{const FASES={sans:[['lbsans','Last Breath (buff)']],sayori:[['sayori2','Fase 2']],sonic:[['supersonic','Super Sonic']],henry:[['ellry','Fusão Ellry']],elliet:[['ellry','Fusão Ellry']],bear:[['atrocity','ATROCITY']],william:[['springtrap','Springtrap'],['scraptrap','Scraptrap']],senpaiT:[['spiritSenpai','Spirit Senpai']],undyne:[['undying','Undying']],verity:[['arrival','The Arrival']],
- papyrus:[1,2,3,4].map(n=>['dpap'+n,'Disbelief: Fase '+n])};
+{const FASES={monika:[['monikaJS','Jumpscare']],sans:[['sansBT','Bad Time']],sayori:[['sayori2','Fase 2']],sonic:[['supersonic','Super Sonic']],henry:[['ellry','Fusão Ellry']],elliet:[['ellry','Fusão Ellry']],bear:[['atrocity','ATROCITY']],william:[['springtrap','Springtrap'],['scraptrap','Scraptrap']],senpaiT:[['spiritSenpai','Spirit Senpai']],undyne:[['undying','Undying']],verity:[['arrival','The Arrival']]};
 const QUEM={natsuki:['Monika (natsuki.chr)','Sayori Fase 2 (natsuki.chr)'],yuri:['Monika (yuri.chr)','Sayori Fase 2 (yuri.chr)'],minis:['Sayori e Sayori Fase 2 (Chibi Mini Sayori)'],mini:['Monika (Monificação)'],alien:['Dave Mustaine (Hangar 18)'],freddy:['Puppet (Give Life)','William, Springtrap e Scraptrap (Join Us for a Bite)'],lilly:['Cordelius (Guardiã do Vale)'],trunk:['Cordelius (Protetor da Floresta)'],bear:['Sam (Despertar dos Bears)'],atrocity:['Um Bear pode se transformar nele'],gaster:['Sans, ao virar Last Breath'],morcego:['Ozzy Osbourne (Bat Army)'],panpa:['Henry (The Wall)'],ellie:['Henry (The Wall)'],bacteria:['Henry (Backrooms)'],falsity:['Verity (Seus Amigos)'],curiosity:['Verity (Seus Amigos)'],lovity:['Verity (Seus Amigos)'],cruelty:['Verity (Seus Amigos)'],lordverity:['Verity (Seus Amigos)'],holobob:['Bear e Atrocity com o buff Cyberg Sam'],alucsans:['Disbelief Papyrus (Sans...?)'],alucund:['Disbelief Papyrus (Undyne...?)']};
 for(const e of SUMMONABLES)(QUEM[e.id]=QUEM[e.id]||[]).includes('Henry e Ellry (Ajuda Inesperada)')||QUEM[e.id].push('Henry e Ellry (Ajuda Inesperada)');
+/* formas que vêm de passivas: não são cartas, só existem no manual */
+const FORMAS={monikaJS:()=>({...CARDS.monika,name:'Monika Jumpscare',img:CARDS.monika.imgP2,abs:[...CARDS.monika.abs,'jumpscare'],pas:['💔 Vem da passiva Garota Egocêntrica: ao ficar abaixo de 150 HP, elimina todas as cartas aliadas, recupera metade da soma da vida delas e ganha Jumpscare. Depois disso não invoca mais tropas do deck (natsuki.chr e yuri.chr continuam). Uma vez por partida.',...CARDS.monika.pas.filter(t=>!t.includes('Garota Egocêntrica'))]}),
+ sansBT:()=>({...CARDS.sans,name:'Sans Bad Time',img:CARDS.sans.imgBT,pas:['👁️ Ativa sozinho quando restam 5 cargas de Esquiva: os ataques ficam 50% mais fortes.',...CARDS.sans.pas.filter(t=>!t.includes('Bad Time'))]})};
 const uni=a=>[...new Set(a)].filter(id=>CARDS[id]);
 /* bosses e mini bosses: [nome da aba, vida, ataques, passivas, fase do sprite] */
 const mm=c=>BOSSES.monika.minis.find(m=>m.card===c);
-const FB={monika:[['Fase 1',2000,()=>BOSSES.monika.abs],['Fase 2',3000,()=>[...BOSSES.monika.abs,'jumpscare'],['Os ataques ficam 50% mais fortes.']]],
+const FB={monika:[['Fase 1',2000,()=>BOSSES.monika.abs],['Fase 2',3000,()=>[...BOSSES.monika.abs,'jumpscare'],['Os ataques ficam 50% mais fortes.','As minibosses que restarem são removidas do campo.']]],
  cybsam:[['',5000,()=>BOSSES.cybsam.abs,['Usa 2 habilidades por turno.']]],
  bossdb:[['Fase 1',1,['db_chuva','db_blue','db_osso'],['🦴 Proteção Óssea: 10 cargas de esquiva.','Usa 2 poderes por turno.'],0],
   ['Fase 2',1500,['db_chuva','db_blue','db_osso','db_blaster','db_spag'],['☠️ Ataques aplicam veneno (20 por 3 rodadas).'],1],
   ['Fase 3',2500,['db_chuva','db_blue','db_osso','db_blaster','db_spag'],['💪 +10% de dano.','🔥 Todos os poderes causam 25% mais dano.','🤝 Invoca Sans e Undyne. Enquanto um deles viver, Papyrus não pode ser atingido.'],2],
   ['Fase 4',1500,['db_chuva','db_blue','db_osso','db_spag','puzzle','db_basq'],['🤝 Alma Amigável: golpe fatal deixa o alvo com 1 HP.'],3]]};
 const FM={natsuki:[['',1000,()=>mm('natsuki').abs]],sayori:[['',1000,()=>mm('sayori').abs]],yuri:[['',1000,()=>mm('yuri').abs]],holobob:[['',500,[],CARDS.holobob.pas]],alucsans:[['',1,[],['💨 8 esquivas.']]],alucund:[['',800,[],CARDS.alucund.pas]]};
-const CATS={B:['Bosses',()=>Object.keys(FB).filter(k=>BOSSES[k])],m:['Mini Bosses',()=>Object.keys(FM)],t:['Tropas',()=>uni(ALLT)],s:['Soberanos',()=>uni(ALLS)],i:['Invocáveis',()=>uni(Object.keys(QUEM))],p:['Pets',()=>Object.keys(PETS)],b:['Buffs',()=>Object.keys(BUFFS)]};
+const CATS={t:['Tropas',()=>uni(ALLT)],s:['Soberanos',()=>uni(ALLS)],i:['Invocáveis',()=>uni(Object.keys(QUEM)).flatMap(id=>id==='freddy'?[id,'nmfreddy']:[id])],p:['Pets',()=>Object.keys(PETS)],b:['Buffs',()=>Object.keys(BUFFS)],B:['Bosses',()=>Object.keys(FB).filter(k=>BOSSES[k])],m:['Mini Bosses',()=>Object.keys(FM)]};
 const arte=(id,ph)=>{if(ph!==undefined){try{return spriteFor({card:id,ph,fx:[],side:'e'})}catch(e){}}return BOSSART[id]||CARDS[id].img};
-const dados=(cat,id)=>cat==='B'||cat==='m'?[CARDS[id].name,arte(id)]:cat==='p'?[PETS[id].n,PETSPR[id]]:cat==='b'?[BUFFS[id].n,BUFFS[id].plate]:[CARDS[id].name,CARDS[id].img];
+const dados=(cat,id)=>cat==='B'||cat==='m'?[CARDS[id].name,arte(id)]:cat==='p'?[PETS[id].n,PETSPR[id]]:cat==='b'?[BUFFS[id].n,BINFO[id]?BINFO[id]().s[0][1]:BUFFS[id].plate]:id==='nmfreddy'?['Nightmare Freddy',SKINSPR.nm.freddy.img]:[CARDS[id].name,CARDS[id].img];
+/* buffs: sprites usados em campo e os poderes que cada um libera */
+const spr=id=>CARDS[id].img;
+const BINFO={lb:()=>({s:[['Last Breath Sans',spr('lbsans')],['W.D. Gaster',spr('gaster')]],g:[['Last Breath Sans',CARDS.lbsans.abs,CARDS.lbsans.pas],['W.D. Gaster',[],CARDS.gaster.pas]]}),
+ nm:()=>({s:[['Nightmarionne',SKINSPR.nm.puppet.img],['Nightmare Freddy',SKINSPR.nm.freddy.img]],g:[['Nightmarionne (2.500 HP, ataque 80)',[...CARDS.puppet.abs,'tentaculos'],CARDS.puppet.pas]]}),
+ mvs:()=>({s:[['Monika com o microfone',MVS.micM],['Senpai com o microfone',MVS.micS]],g:[['Monika (1.300 HP)',CARDS.monika.abs,['🎤 O microfone troca a cada 2 turnos seus. Quem está sem ele fica imune.','💔 Garotos Egocêntricos: abaixo de 150 HP, elimina as tropas e inicia a fase 2.']],['Senpai (1.300 HP)',CARDS.senpai.abs,CARDS.senpai.pas],['Fase 2',['jumpscare'],[]]]}),
+ cybersam:()=>({s:[['Cyberg Sam',SKINSPR.cyb.sam.img],['H.O.L.O.B.O.B azul (Bear)','208-azul.webp'],['H.O.L.O.B.O.B vermelho (Atrocity)','209-verm.webp']],g:[['Cyberg Sam',[...CARDS.sam.abs,'pinkbean','bolassam'],['🛡️ Escudo Cibernético: recebe 10% menos dano.',...CARDS.sam.pas]],['H.O.L.O.B.O.B azul (Bear)',CARDS.bear.abs,CARDS.bear.pas],['H.O.L.O.B.O.B vermelho (Atrocity)',CARDS.atrocity.abs,CARDS.atrocity.pas]]}),
+ disbelief:()=>({s:[1,2,3,4].map(n=>['Fase '+n,spr('dpap'+n)]),g:[1,2,3,4].map(n=>['Fase '+n+' ('+CARDS['dpap'+n].hp+' HP)',CARDS['dpap'+n].abs,CARDS['dpap'+n].pas])})};
+const poderes=(abs,pas)=>(abs||[]).map(k=>AB[k]?'<p>'+(AB[k].e||'✨')+' <b>'+AB[k].n+'</b>'+(AB[k].c?' ('+AB[k].c+'💧)':'')+'<br>'+(AB[k].d||'')+'</p>':'').join('')+(pas||[]).map(t=>'<p>'+t+'</p>').join('');
+function fichaBuff(){const x=BUFFS[sel],i=BINFO[sel]&&BINFO[sel]();
+ return'<h2>'+x.n+'</h2>'+(i?'<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">'+i.s.map(([n,src])=>'<figure style="margin:0"><img src="'+src+'" style="width:140px;height:160px;object-fit:contain"><figcaption>'+n+'</figcaption></figure>').join('')+'</div>':'')+'<p>'+x.d+'</p>'+(i?'<div style="max-width:420px;margin:auto;text-align:left"><h3>Poderes</h3>'+i.g.map(([n,a,p])=>'<h4>'+n+'</h4>'+poderes(a,p)).join('')+'</div>':'')}
 const o=document.createElement('div');o.id='manual';o.style.cssText='position:fixed;inset:0;z-index:99990;background:#0b0b14;color:#fff;overflow:auto;padding:12px;display:none;text-align:center';document.body.append(o);
 let cat=null,sel=null,fase=null;
 const btn=(d,t,extra='')=>'<button class="mb" data-m="'+d+'" style="margin:4px;width:auto;'+extra+'">'+t+'</button>';
 function ficha(){if(cat==='B'||cat==='m'){const fs=(cat==='B'?FB:FM)[sel],i=+fase||0,[,vida,abs,pas,ph]=fs[i],ks=typeof abs==='function'?abs():abs;
  return(fs.length>1?fs.map((f,n)=>btn('f:'+n,f[0],n===i?'border-color:#ff0':'')).join('')+'<br>':'')+'<img src="'+arte(sel,ph)+'" style="max-width:180px;max-height:220px"><h2>'+CARDS[sel].name+'</h2><p>❤️ '+vida+'</p><div style="max-width:420px;margin:auto;text-align:left">'+(ks.length?'<h3>Ataques</h3>'+ks.map(k=>AB[k]?'<p>'+(AB[k].e||'✨')+' <b>'+AB[k].n+'</b><br>'+(AB[k].d||'')+'</p>':'').join(''):'')+(pas&&pas.length?'<h3>Passivas</h3>'+pas.map(t=>'<p>'+t+'</p>').join(''):'')+'</div>'}
- if(cat==='p'||cat==='b'){const x=cat==='p'?PETS[sel]:BUFFS[sel],[n,img]=dados(cat,sel);return'<img src="'+img+'" style="max-width:180px;max-height:220px"><h2>'+n+'</h2>'+(x.a?'<b>'+x.a+'</b>':'')+'<p>'+x.d+'</p>'}
- const id=fase||sel,c=CARDS[id],fs=FASES[sel]||[];
- return(fs.length?btn('f:',CARDS[sel].name)+fs.map(([k,n])=>btn('f:'+k,n,k===fase?'border-color:#ff0':'')).join('')+'<br>':'')+'<img src="'+c.img+'" style="max-width:180px;max-height:220px"><h2>'+c.name+'</h2><p>❤️ '+c.hp+' · ⚔️ '+c.atk+(c.sov?' · Soberano':c.cost?' · '+c.cost+'💧':'')+(c.uni?' · '+c.uni:'')+'</p>'+(QUEM[id]?'<p><b>Invocado por:</b><br>'+QUEM[id].join('<br>')+'</p>':'')+'<div style="max-width:420px;margin:auto;text-align:left"><h3>Ativas</h3>'+((c.abs||[]).map(k=>AB[k]?'<p>'+(AB[k].e||'✨')+' <b>'+AB[k].n+'</b> ('+AB[k].c+'💧)<br>'+(AB[k].d||'')+'</p>':'').join('')||'<p>Nenhuma.</p>')+'<h3>Passivas</h3>'+((c.pas||[]).map(t=>'<p>'+t+'</p>').join('')||'<p>Nenhuma.</p>')+'</div>'}
+ if(cat==='b')return fichaBuff();
+ if(cat==='p'){const x=PETS[sel],[n,img]=dados(cat,sel);return'<img src="'+img+'" style="max-width:180px;max-height:220px"><h2>'+n+'</h2>'+(x.a?'<b>'+x.a+'</b>':'')+'<p>'+x.d+'</p>'}
+ const nmf=sel==='nmfreddy',id=nmf?'freddy':fase||sel,c=nmf?{...CARDS.freddy,name:'Nightmare Freddy',img:SKINSPR.nm.freddy.img,hp:500}:FORMAS[id]?FORMAS[id]():CARDS[id],fs=FASES[sel]||[];
+ return(fs.length?btn('f:',CARDS[sel].name)+fs.map(([k,n])=>btn('f:'+k,n,k===fase?'border-color:#ff0':'')).join('')+'<br>':'')+'<img src="'+c.img+'" style="max-width:180px;max-height:220px"><h2>'+c.name+'</h2><p>❤️ '+c.hp+' · ⚔️ '+c.atk+(c.sov?' · Soberano':c.cost?' · '+c.cost+'💧':'')+(c.uni?' · '+c.uni:'')+'</p>'+(nmf?'<p><b>Invocado por:</b><br>Nightmarionne (Give Life)<br>Precisa do buff Nightmarionne.</p>':QUEM[id]?'<p><b>Invocado por:</b><br>'+QUEM[id].join('<br>')+'</p>':'')+'<div style="max-width:420px;margin:auto;text-align:left"><h3>Ativas</h3>'+((c.abs||[]).map(k=>AB[k]?'<p>'+(AB[k].e||'✨')+' <b>'+AB[k].n+'</b> ('+AB[k].c+'💧)<br>'+(AB[k].d||'')+'</p>':'').join('')||'<p>Nenhuma.</p>')+'<h3>Passivas</h3>'+((c.pas||[]).map(t=>'<p>'+t+'</p>').join('')||'<p>Nenhuma.</p>')+'</div>'}
 function draw(){o.innerHTML=btn('v','⬅ Voltar')+(sel?'<div>'+ficha()+'</div>':cat?'<h2>'+CATS[cat][0]+'</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px">'+CATS[cat][1]().map(id=>{const[n,img]=dados(cat,id);return'<div data-m="i:'+id+'" style="border:2px solid #888;border-radius:8px;padding:6px;cursor:pointer"><img src="'+img+'" style="width:100%;height:90px;object-fit:contain"><br><small>'+n+'</small></div>'}).join('')+'</div>':'<h2>📖 Manual</h2>'+Object.entries(CATS).map(([k,[n]])=>btn('c:'+k,n,'display:block;margin:8px auto;width:min(300px,90%)')).join(''))}
 o.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-m]');if(!b)return;const[a,v]=b.dataset.m.split(':');
  if(a==='v'){if(sel)sel=fase=null;else if(cat)cat=null;else{o.style.display='none';return}}else if(a==='c')cat=v;else if(a==='i')sel=v;else fase=v||null;draw();o.scrollTop=0};
-const por=()=>{if(document.getElementById('manualb'))return;const d=[...document.querySelectorAll('#menu button')].find(b=>/\bDeck\b/.test(b.textContent)&&!b.closest('#mbody'));if(!d)return;const m=d.cloneNode(false);m.id='manualb';for(const a of [...m.attributes])if(a.name.startsWith('data-'))m.removeAttribute(a.name);m.textContent='📖 Manual';m.onclick=e=>{e.stopPropagation();cat=sel=fase=null;draw();o.style.display='block'};d.after(m)};
+const por=()=>{if(document.getElementById('manualb'))return;const d=[...document.querySelectorAll('#menu button')].find(b=>/\bDeck\b/.test(b.textContent)&&!b.closest('#mbody'));if(!d)return;const m=d.cloneNode(false);m.id='manualb';for(const a of [...m.attributes])if(a.name.startsWith('data-'))m.removeAttribute(a.name);m.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#pg)" d="M2.5 5c3.2-1.300 6.300-.900 8.700 1v13.500c-2.400-1.500-5.500-1.900-8.700-.8zM21.500 5c-3.2-1.300-6.300-.900-8.700 1v13.500c2.400-1.500 5.500-1.900 8.700-.8z"/></svg><span>Manual</span>';m.onclick=e=>{e.stopPropagation();cat=sel=fase=null;draw();o.style.display='block'};d.after(m)};
 new MutationObserver(por).observe(document.body,{childList:true,subtree:true});por();}
+
+;
+/* ===== Boss Monika: arena, músicas e saída das minibosses na fase 2 ===== */
+{const luta=()=>!!G&&G.mode==='boss'&&BOSS==='monika';
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#arena.mkarena{background:url(monika-arena.jpg) center/100% 100% no-repeat}#arena.mkarena #river{display:none}'}));
+const rd=render;render=function(){const r=rd.apply(this,arguments);document.getElementById('arena').classList.toggle('mkarena',luta()&&!G.realm);return r};
+
+/* ao virar a fase 2, as minibosses saem (inclusive presas em outro lugar) */
+const d0=_die;_die=function(t){const antes=luta()&&G.fase===1,r=d0.apply(this,arguments);
+ if(antes&&G.fase===2){const fica=u=>u.boss!=='mini';G.units=G.units.filter(fica);if(G.limbo)G.limbo=G.limbo.filter(l=>fica(l.u));if(G.realm&&G.realm.hid)G.realm.hid=G.realm.hid.filter(fica);
+  if(G.view&&!fica(G.view))G.view=t;if(G.sel&&G.sel.u&&!fica(G.sel.u))G.sel=null;render()}
+ return r};
+
+const f1=waAudio('monika-fase1.mp3',true,.6),f2=waAudio('monika-fase2.mp3',true,.6);
+let gid=null,tmr=null;
+function parar(){clearInterval(tmr);tmr=null;f1.solta();f2.solta()}
+function check(){if(!luta()||G.gid!==gid||G.over||document.getElementById('menu').style.display==='flex')return parar();
+ const dois=G.fase===2,t=dois?f2:f1;if(dois)f1.solta();
+ if(document.hidden||!MUSIC.isOn()){t.pause();return}if(t.paused)t.play()}
+const ib=iniciarBoss;iniciarBoss=function(){parar();ib.apply(this,arguments);if(BOSS!=='monika')return;gid=G.gid;tmr=setInterval(check,200);check()};
+document.addEventListener('pointerdown',()=>{if(tmr)check()},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(tmr)check()});}
+
+;
+/* Boss Monika: sprite da fase 2 com o mesmo tamanho e posição da fase 1 */
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#units .u.bboss .sp img[src="030-monika2.png"]{width:209px;margin:0 -29px}'}));
