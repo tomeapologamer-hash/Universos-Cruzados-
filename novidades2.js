@@ -635,7 +635,7 @@ const rd=render;render=function(){const r=rd.apply(this,arguments);document.getE
 
 /* ao virar a fase 2, as minibosses saem (inclusive presas em outro lugar) */
 const d0=_die;_die=function(t){const antes=luta()&&G.fase===1,r=d0.apply(this,arguments);
- if(antes&&G.fase===2){const fica=u=>u.boss!=='mini'||u.poupada;G.units=G.units.filter(fica);if(G.limbo)G.limbo=G.limbo.filter(l=>fica(l.u));if(G.realm&&G.realm.hid)G.realm.hid=G.realm.hid.filter(fica);
+ if(antes&&G.fase===2){const fica=u=>u.boss!=='mini';G.units=G.units.filter(fica);if(G.limbo)G.limbo=G.limbo.filter(l=>fica(l.u));if(G.realm&&G.realm.hid)G.realm.hid=G.realm.hid.filter(fica);
   if(G.view&&!fica(G.view))G.view=t;if(G.sel&&G.sel.u&&!fica(G.sel.u))G.sel=null;render()}
  return r};
 
@@ -788,3 +788,11 @@ const rd=render;render=function(){const r=rd.apply(this,arguments);if(!G)return 
 /* ===== Som de poupar: chame somPoupar() ao poupar qualquer Boss ou miniboss ===== */
 {let ac;window.somPoupar=function(){try{if(!SFX.isOn())return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime;
  [[659,0],[880,.09],[1109,.18],[1319,.27]].forEach(([f,d])=>{const o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(0,t+d);v.gain.linearRampToValueAtTime(.3,t+d+.02);v.gain.exponentialRampToValueAtTime(.001,t+d+.7);o.connect(v).connect(ac.destination);o.start(t+d);o.stop(t+d+.75)})}catch(e){}};}
+
+;
+/* ===== Boss Monika: interagir para poupar exige uma tropa viva e livre ===== */
+document.addEventListener('click',e=>{if(!G||G.mode!=='boss'||BOSS!=='monika'||G.over||!e.target.closest)return;
+ if(G.units.some(u=>u.side==='p'&&!u.sov&&!u.cage&&!u.tf&&u.hp>0))return;
+ const t=e.target.closest('#forno,#porta,#livroyuri,#paginachao,#armariob,#corredor img,#fornomenu button,#portamenu button,#yurimenu button,#yurimenu img[alt="Página"],#panel .ab button');
+ if(!t||/^(Fechar|🚪 Voltar)/.test(t.textContent)||(t.closest('#panel')&&!/Entregar|Poupar/.test(t.textContent)))return;
+ e.stopImmediatePropagation();e.preventDefault();log('⚠ Você precisa de uma tropa viva na arena para fazer isso');bigMsg('⚠ PRECISA DE UMA TROPA VIVA','#ffe27a')},true);
