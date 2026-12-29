@@ -460,7 +460,7 @@ const r0=render;render=function(){const r=r0.apply(this,arguments);const m=chefe
 AB.posse.d+=' A cada turno seu, Ellie Rose ou Ellry perde 25 de vida por inimigo preso (máx. 50).';}
 /* ===== Monika: Monificação (máx. 2 Mini Monikas; chefe sem limite) ===== */
 {AB.bug.n='Monificação';AB.bug.d+=' Limite de 2 Mini Monikas na arena.';
-const cheio=u=>!(G.mode==='boss'&&u.side==='e')&&G.units.filter(x=>x.card==='mini'&&x.side===u.side).length>=2;
+const cheio=u=>G.units.filter(x=>x.card==='mini'&&x.side===u.side).length>=2;
 const ok=AB.bug.ok;AB.bug.ok=function(u){return !cheio(u)&&(!ok||ok.apply(this,arguments))};
 const cu=canUse;canUse=function(u,k){return !(k==='bug'&&cheio(u))&&cu.apply(this,arguments)};
 unbug=function(x){const f=x.tf;Object.assign(x,{card:f.card,side:f.side,hp:f.hp,max:f.max,atk:f.atk,abs:f.abs,fx:f.fx,cd:f.cd,acted:false,fresh:false});delete x.tf;delete x.tfT;log(C(x).name+' voltou da Monificação');pop(x,'↩️')};}
@@ -663,6 +663,7 @@ const st=()=>G.forno||(G.forno={usado:{},comido:false});
 const pronto=()=>ING.every((_,i)=>st().usado[i]);
 const nat=()=>G.units.find(u=>u.side==='e'&&u.boss==='mini'&&u.card==='natsuki'&&!u.tf);
 const minhaVez=()=>G.t==='p'&&!G.over&&!G.rap;
+const temTropa=()=>G.units.some(u=>u.side==='p'&&!u.sov&&!u.cage&&!u.tf);
 const sf=spriteFor;spriteFor=function(u){return u.natSpr||sf(u)};
 const fechar=()=>{const d=document.getElementById('fornomenu');if(d)d.remove()};
 function janela(titulo,itens){fechar();const o=document.createElement('div');o.id='fornomenu';o.style.cssText='position:fixed;inset:0;z-index:9500;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -670,24 +671,25 @@ function janela(titulo,itens){fechar();const o=document.createElement('div');o.i
  c.innerHTML='<b>'+titulo+'</b>';
  for(const [txt,off,fn] of itens.concat([['Fechar',false,fechar]])){const b=document.createElement('button');b.textContent=txt;b.disabled=off;b.style.cssText='display:block;width:100%;margin:6px 0;padding:9px'+(off?';opacity:.4':'');b.onclick=fn;c.appendChild(b)}
  o.appendChild(c);o.onclick=e=>{e.stopPropagation();if(e.target===o)fechar()};document.body.appendChild(o)}
-function ingredientes(){const f=st();janela('🔥 Forno · 💧'+G.el.p,ING.map(([n,c,e],i)=>[f.usado[i]?'✓ '+n:e+' '+n+' · '+c+'💧',!!f.usado[i]||!minhaVez()||G.el.p<c,()=>{
- if(f.usado[i]||!minhaVez()||G.el.p<c)return;G.el.p-=c;f.usado[i]=1;sfxAll('cast');log('Você colocou '+n+' no forno');
+function ingredientes(){const f=st();janela('🔥 Forno · 💧'+G.el.p+(temTropa()?'':'<br><small>Coloque uma tropa livre na arena para usar o forno.</small>'),ING.map(([n,c,e],i)=>[f.usado[i]?'✓ '+n:e+' '+n+' · '+c+'💧',!!f.usado[i]||!minhaVez()||!temTropa()||G.el.p<c,()=>{
+ if(f.usado[i]||!minhaVez()||!temTropa()||G.el.p<c)return;G.el.p-=c;f.usado[i]=1;sfxAll('cast');log('Você colocou '+n+' no forno');
  if(pronto()){fechar();log('🧁 O cupcake ficou pronto!');bigMsg('🧁 CUPCAKE PRONTO!','#ff8fc4')}else ingredientes();render()}]))}
 function entregar(){const off=!minhaVez(),n=nat();
  const lista=G.units.filter(u=>u.side==='p'&&!u.sov&&!u.tf).map(u=>[C(u).name+' · ❤️'+u.hp+'/'+u.max,off,()=>{if(!minhaVez()||!G.units.includes(u))return;st().comido=true;fechar();heal(u,150);log(C(u).name+' comeu o cupcake (+150)');render()}]);
- if(n&&!n.poupada)lista.push(['🧁 Natsuki',off,()=>{if(minhaVez()&&G.units.includes(n))conversa(n)}]);
+ if(n&&!n.poupada)lista.push(['🧁 Natsuki',off,()=>{if(minhaVez()&&G.units.includes(n))cenaNat(n)}]);
  janela('Para quem é o cupcake?',lista)}
-function conversa(n){const g=G;st().comido=true;fechar();g.rap={nat:1};g.sel=null;g.place=null;n.natSpr=FELIZ;render();
+const cenaNat=n=>{st().comido=true;conversa(n,FALAS,FELIZ,i=>i===3||i===4?BRAVA:FELIZ)};
+function conversa(n,falas,feliz,pose){const g=G;fechar();g.rap={nat:1};g.sel=null;g.place=null;n.natSpr=feliz;render();
  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9600;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 2vw calc(24px + env(safe-area-inset-bottom,0px));box-sizing:border-box;cursor:pointer;user-select:none';
- const img=new Image();img.alt='Fala da Natsuki';img.style.cssText='width:96vw;max-width:760px;height:auto';d.appendChild(img);document.body.appendChild(d);
- let i=0,t0=Date.now();const mostra=()=>{img.src=FALAS[i];n.natSpr=i===3||i===4?BRAVA:FELIZ;render()};
+ const img=new Image();img.alt='Fala de '+C(n).name;img.style.cssText='width:96vw;max-width:760px;height:auto';d.appendChild(img);document.body.appendChild(d);
+ let i=0,t0=Date.now();const mostra=()=>{img.src=falas[i];n.natSpr=pose(i);render()};
  d.onclick=e=>{e.stopPropagation();if(G!==g)return d.remove();if(Date.now()-t0<500)return;t0=Date.now();
-  if(++i<FALAS.length)return mostra();
-  d.remove();g.rap=null;n.natSpr=FELIZ;n.natCalma={abs:n.abs.slice(),turnos:0};n.abs=[];render()};
+  if(++i<falas.length)return mostra();
+  d.remove();g.rap=null;n.natSpr=feliz;n.natCalma={abs:n.abs.slice(),turnos:0};n.abs=[];render()};
  mostra()}
 /* se não for poupada, volta ao normal no segundo turno do boss */
-const stn=startTurn;startTurn=function(s){if(s==='e'&&luta())for(const u of G.units)if(u.natCalma&&!u.poupada&&++u.natCalma.turnos>=2){u.abs=u.natCalma.abs;delete u.natCalma;delete u.natSpr;log('Natsuki voltou a lutar')}return stn.apply(this,arguments)};
-function poupar(n){if(!minhaVez()||!n.natCalma)return;n.poupada=1;delete n.natCalma;n.abs=[];n.fx=[];n.natSpr=FELIZ;log('💗 Você poupou a Natsuki');pop(n,'💗 Poupada','#ff8fc4');render()}
+const stn=startTurn;startTurn=function(s){if(s==='e'&&luta())for(const u of G.units)if(u.natCalma&&!u.poupada&&++u.natCalma.turnos>=2){u.abs=u.natCalma.abs;delete u.natCalma;delete u.natSpr;log(C(u).name+' voltou a lutar')}return stn.apply(this,arguments)};
+function poupar(n){if(!minhaVez()||!n.natCalma)return;n.poupada=1;delete n.natCalma;n.abs=[];n.fx=[];log('💗 Você poupou '+C(n).name);pop(n,'💗 Poupada','#ff8fc4');render()}
 /* poupada: não pode ser alvo, não leva dano e não protege a Monika */
 const lg=legal;legal=function(u,mode,t){if(t.poupada&&t.side!==u.side)return false;
  if(mode==='atk'&&t.sov&&t.side!==u.side&&G.units.some(x=>x.poupada)){const all=G.units;G.units=all.filter(x=>!x.poupada);try{return lg(u,mode,t)}finally{G.units=all}}return lg.apply(this,arguments)};
@@ -702,4 +704,41 @@ const rd=render;render=function(){const r=rd.apply(this,arguments);if(!G)return 
  f.onclick=e=>{e.stopPropagation();if(G.over||G.prep)return;if(st().comido)return janela('O forno está vazio.',[]);pronto()?entregar():ingredientes()};
  const v=G.view,ab=document.querySelector('#panel .ab');
  if(ab&&v&&v.natCalma&&G.units.includes(v)){const b=document.createElement('button');b.textContent='Poupar';b.disabled=!minhaVez();b.style.cssText='display:block;width:100%;margin:4px 0;color:#ff0;border-color:#ff0';b.onclick=e=>{e.stopPropagation();poupar(v)};ab.insertBefore(b,ab.querySelector(':scope>div'))}
+ return r};}
+
+;
+/* Just Monika: por cima de tudo, inclusive dos personagens */
+document.head.insertAdjacentHTML('beforeend','<style>#just{z-index:2147483000!important}</style>');
+
+;
+/* ===== Boss Monika: porta, corredor, Mr. Cow e poupar a Sayori ===== */
+{const PELUCIA='sayori-pelucia.webp',FALAS=[1,2,3,4,5].map(i=>'say-fala-'+i+'.webp');
+['corredor.webp','mr-cow.webp',PELUCIA,...FALAS].forEach(x=>new Image().src=x);
+const luta=()=>!!G&&G.mode==='boss'&&BOSS==='monika';
+const st=()=>G.porta||(G.porta={aberta:false,fora:false,vaca:false,entregue:false});
+const minhaVez=()=>G.t==='p'&&!G.over&&!G.rap;
+const fechar=()=>{const d=document.getElementById('portamenu');if(d)d.remove()};
+function menu(){const p=st();fechar();const o=document.createElement('div');o.id='portamenu';o.style.cssText='position:fixed;inset:0;z-index:9500;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';
+ const c=document.createElement('div');c.style.cssText='width:min(340px,100%);background:#1b1420;color:#fff;border:3px solid #c9925a;border-radius:14px;padding:12px;text-align:center';c.innerHTML='<b>🚪 Porta · 💧'+G.el.p+'</b>';
+ for(const [txt,off,fn] of [[p.aberta?'✓ Destrancada':'🔒 Destrancar · 10💧',p.aberta||!minhaVez()||G.el.p<10,()=>{if(p.aberta||!minhaVez()||G.el.p<10)return;G.el.p-=10;p.aberta=true;sfxAll('cast');log('🔓 Você destrancou a porta');render();menu()}],
+  ['🚶 Sair',!p.aberta||!minhaVez(),()=>{if(!p.aberta||!minhaVez())return;fechar();p.fora=true;G.sel=null;G.place=null;render()}],['Fechar',false,fechar]]){const b=document.createElement('button');b.textContent=txt;b.disabled=off;b.style.cssText='display:block;width:100%;margin:6px 0;padding:9px'+(off?';opacity:.4':'');b.onclick=fn;c.appendChild(b)}
+ o.appendChild(c);o.onclick=e=>{e.stopPropagation();if(e.target===o)fechar()};document.body.appendChild(o)}
+/* corredor: cobre a arena inteira, sem nenhuma tropa */
+function corredor(ar){let d=document.getElementById('corredor');const p=st();
+ if(!p.fora){if(d)d.remove();return}
+ if(!d){d=document.createElement('div');d.id='corredor';d.style.cssText='position:absolute;inset:0;z-index:400;background:url(corredor.webp) center/100% 100% no-repeat';d.onclick=e=>e.stopPropagation();
+  d.innerHTML='<img alt="Mr. Cow" src="mr-cow.webp" style="position:absolute;left:50%;top:48%;width:110px;transform:translate(-50%,-50%);cursor:pointer"><button style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:10px 16px;white-space:nowrap">🚪 Voltar para a sala</button>';
+  d.querySelector('img').onclick=()=>{if(st().vaca)return;st().vaca=true;sfxAll('buff');log('🐮 Você pegou o Mr. Cow');render()};
+  d.querySelector('button').onclick=()=>{st().fora=false;render()};ar.appendChild(d)}
+ const v=d.querySelector('img');if(v&&p.vaca)v.remove()}
+function entregar(u){const p=st();if(!minhaVez()||!p.vaca||p.entregue)return;p.entregue=true;conversa(u,FALAS,PELUCIA,()=>PELUCIA)}
+const rd=render;render=function(){const r=rd.apply(this,arguments);if(!G)return r;
+ const ar=document.getElementById('arena');let h=document.getElementById('porta');
+ if(!luta()||G.realm){if(h)h.remove();const d=document.getElementById('corredor');if(d)d.remove();fechar();return r}
+ if(!h){h=document.createElement('div');h.id='porta';h.setAttribute('role','button');h.setAttribute('aria-label','Porta');h.style.cssText='position:absolute;left:87.5%;top:6%;width:8%;height:15%;z-index:20;cursor:pointer;border-radius:6px;box-shadow:0 0 10px 3px #ffe27a99';h.onclick=e=>{e.stopPropagation();if(!G.over&&!G.prep)menu()};ar.appendChild(h)}
+ corredor(ar);
+ const v=G.view,ab=document.querySelector('#panel .ab'),p=st();
+ if(ab&&v&&p.vaca&&!p.entregue&&v.side==='e'&&v.boss==='mini'&&v.card==='sayori'&&!v.tf&&G.units.includes(v)){
+  const antes=ab.querySelector(':scope>div'),bt=(txt,off,fn)=>{const b=document.createElement('button');b.textContent=txt;b.disabled=off;b.style.cssText='display:block;width:100%;margin:4px 0;'+(off?'opacity:.4':'color:#ff0;border-color:#ff0');b.onclick=e=>{e.stopPropagation();fn()};ab.insertBefore(b,antes)};
+  bt('🐮 Entregar a pelúcia',!minhaVez(),()=>entregar(v));bt('Poupar',true,()=>{})}
  return r};}
