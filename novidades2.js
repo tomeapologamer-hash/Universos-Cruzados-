@@ -439,7 +439,7 @@ const rw=_raw;_raw=function(t,a){if(t.card===ID&&t.ph===3&&a>0&&!G.dbGraca&&!G.p
 /* o resto de um golpe que encerrou a Fase 3 não conta */
 const dd=_die;_die=function(t){const antes=t.ph,r=dd(t);if(t.card===ID&&antes===2&&t.ph===3){const g=G;g.dbGraca=1;const fim=()=>{if(g.rap)return void setTimeout(fim,200);g.dbGraca=0};setTimeout(fim,1500)}return r};
 const sf=spriteFor;spriteFor=function(u){return u.card===ID&&G&&G.poupado?SPR_P:sf(u)};
-function poupar(){const m=chefe(),g=G;if(!pode(m)||g.t!=='p'||g.rap||g.over)return;g.poupado=1;g.rap={poupar:1};g.sel=null;g.place=null;m.fx=[];render();
+function poupar(){const m=chefe(),g=G;if(!pode(m)||g.t!=='p'||g.rap||g.over)return;g.poupado=1;somPoupar();g.rap={poupar:1};g.sel=null;g.place=null;m.fx=[];render();
  const d=document.createElement('div');d.id='dbpoupa';d.style.cssText='position:fixed;inset:0;z-index:9600;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 2vw calc(24px + env(safe-area-inset-bottom,0px));box-sizing:border-box;cursor:pointer;user-select:none';
  const img=new Image();img.alt='Fala do Papyrus';img.style.cssText='display:none;width:96vw;max-width:760px;max-height:60vh;height:auto;object-fit:contain';d.appendChild(img);document.body.appendChild(d);
  let i=-1,t0=0;const passa=()=>{if(G!==g)return d.remove();if(Date.now()-t0<600)return;t0=Date.now();
@@ -689,7 +689,7 @@ function conversa(n,falas,feliz,pose){const g=G;fechar();g.rap={nat:1};g.sel=nul
  mostra()}
 /* se não for poupada, volta ao normal no segundo turno do boss */
 const stn=startTurn;startTurn=function(s){if(s==='e'&&luta())for(const u of G.units)if(u.natCalma&&!u.poupada&&++u.natCalma.turnos>=2){u.abs=u.natCalma.abs;delete u.natCalma;delete u.natSpr;log(C(u).name+' voltou a lutar')}return stn.apply(this,arguments)};
-function poupar(n){if(!minhaVez()||!n.natCalma)return;n.poupada=1;delete n.natCalma;n.abs=[];n.fx=[];log('💗 Você poupou '+C(n).name);pop(n,'💗 Poupada','#ff8fc4');render()}
+function poupar(n){if(!minhaVez()||!n.natCalma)return;n.poupada=1;somPoupar();delete n.natCalma;n.abs=[];n.fx=[];log('💗 Você poupou '+C(n).name);pop(n,'💗 Poupada','#ff8fc4');render()}
 /* poupada: não pode ser alvo, não leva dano e não protege a Monika */
 const lg=legal;legal=function(u,mode,t){if(t.poupada&&t.side!==u.side)return false;
  if(mode==='atk'&&t.sov&&t.side!==u.side&&G.units.some(x=>x.poupada)){const all=G.units;G.units=all.filter(x=>!x.poupada);try{return lg(u,mode,t)}finally{G.units=all}}return lg.apply(this,arguments)};
@@ -727,10 +727,10 @@ function menu(){const p=st();fechar();const o=document.createElement('div');o.id
 function corredor(ar){let d=document.getElementById('corredor');const p=st();
  if(!p.fora){if(d)d.remove();return}
  if(!d){d=document.createElement('div');d.id='corredor';d.style.cssText='position:absolute;inset:0;z-index:400;background:url(corredor.webp) center/100% 100% no-repeat';d.onclick=e=>e.stopPropagation();
-  d.innerHTML='<img alt="Mr. Cow" src="mr-cow.webp" style="position:absolute;left:50%;top:48%;width:110px;transform:translate(-50%,-50%);cursor:pointer"><button style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:10px 16px;white-space:nowrap">🚪 Voltar para a sala</button>';
-  d.querySelector('img').onclick=()=>{if(st().vaca)return;st().vaca=true;sfxAll('buff');log('🐮 Você pegou o Mr. Cow');render()};
+  d.innerHTML='<img alt="Mr. Cow" src="mr-cow.webp" style="position:absolute;left:50%;top:48%;width:48px;transform:translate(-50%,-50%);cursor:pointer"><button style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:10px 16px;white-space:nowrap">🚪 Voltar para a sala</button>';
+  d.querySelector('img[alt="Mr. Cow"]').onclick=()=>{if(st().vaca)return;st().vaca=true;sfxAll('buff');log('🐮 Você pegou o Mr. Cow');render()};
   d.querySelector('button').onclick=()=>{st().fora=false;render()};ar.appendChild(d)}
- const v=d.querySelector('img');if(v&&p.vaca)v.remove()}
+ const v=d.querySelector('img[alt="Mr. Cow"]');if(v&&p.vaca)v.remove();if(window.armarioNoCorredor)armarioNoCorredor(d)}
 function entregar(u){const p=st();if(!minhaVez()||!p.vaca||p.entregue)return;p.entregue=true;conversa(u,FALAS,PELUCIA,()=>PELUCIA)}
 const rd=render;render=function(){const r=rd.apply(this,arguments);if(!G)return r;
  const ar=document.getElementById('arena');let h=document.getElementById('porta');
@@ -742,3 +742,49 @@ const rd=render;render=function(){const r=rd.apply(this,arguments);if(!G)return 
   const antes=ab.querySelector(':scope>div'),bt=(txt,off,fn)=>{const b=document.createElement('button');b.textContent=txt;b.disabled=off;b.style.cssText='display:block;width:100%;margin:4px 0;'+(off?'opacity:.4':'color:#ff0;border-color:#ff0');b.onclick=e=>{e.stopPropagation();fn()};ab.insertBefore(b,antes)};
   bt('🐮 Entregar a pelúcia',!minhaVez(),()=>entregar(v));bt('Poupar',true,()=>{})}
  return r};}
+
+;
+/* ===== Boss Monika: livro, páginas, armário e poupar a Yuri ===== */
+{const SPRY='yuri-livro.webp',FALAS=[1,2,3,4,5,6,7].map(i=>'yuri-fala-'+i+'.webp');
+['livro-rasgado.webp','livro-inteiro.webp','pagina.webp','armario.webp',SPRY,...FALAS].forEach(x=>new Image().src=x);
+const luta=()=>!!G&&G.mode==='boss'&&BOSS==='monika';
+const st=()=>G.livro||(G.livro={chao:false,armario:false,aberto:false,colado:false,entregue:false});
+const minhaVez=()=>G.t==='p'&&!G.over&&!G.rap;
+const paginas=()=>st().chao+st().armario;
+const fechar=()=>{const d=document.getElementById('yurimenu');if(d)d.remove()};
+function tela(){fechar();const o=document.createElement('div');o.id='yurimenu';o.style.cssText='position:fixed;inset:0;z-index:9500;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px';
+ const c=document.createElement('div');c.style.cssText='width:min(360px,100%);max-height:92vh;overflow:auto;color:#fff;text-align:center';o.appendChild(c);
+ o.onclick=e=>{e.stopPropagation();if(e.target===o)fechar()};document.body.appendChild(o);return c}
+function botao(c,txt,off,fn){const b=document.createElement('button');b.textContent=txt;b.disabled=off;b.style.cssText='display:block;width:100%;margin:6px 0;padding:10px'+(off?';opacity:.4':'');b.onclick=fn;c.appendChild(b)}
+function livro(){const p=st(),c=tela();
+ c.innerHTML='<img alt="'+(p.colado?'Livro consertado':'Livro com páginas rasgadas')+'" src="'+(p.colado?'livro-inteiro.webp':'livro-rasgado.webp')+'" style="width:100%;height:auto"><div>'+(p.colado?'O livro está consertado.':'📄 Páginas encontradas: '+paginas()+'/2')+'</div>';
+ if(!p.colado)botao(c,'🩹 Colar as páginas',paginas()<2||!minhaVez(),()=>{if(paginas()<2||!minhaVez())return;p.colado=true;sfxAll('buff');log('📕 Você consertou o livro');render();livro()});
+ botao(c,'Fechar',false,fechar)}
+function armario(){const p=st(),c=tela();
+ if(!p.aberto){c.innerHTML='<b>🔒 Armário trancado · 💧'+G.el.p+'</b>';
+  botao(c,'Destrancar · 5💧',!minhaVez()||G.el.p<5,()=>{if(p.aberto||!minhaVez()||G.el.p<5)return;G.el.p-=5;p.aberto=true;sfxAll('cast');log('🔓 Você destrancou o armário');render();armario()})}
+ else{const box=document.createElement('div');box.style.cssText='position:relative;width:min(100%,45vh);margin:0 auto';
+  box.innerHTML='<img alt="Armário aberto" src="armario.webp" style="display:block;width:100%;height:auto">';
+  if(!p.armario){const pg=document.createElement('img');pg.alt='Página';pg.src='pagina.webp';pg.style.cssText='position:absolute;left:14%;top:81.5%;width:24%;cursor:pointer;filter:drop-shadow(0 0 5px #ffe27a)';pg.onclick=e=>{e.stopPropagation();if(p.armario)return;p.armario=true;sfxAll('buff');log('📄 Você achou uma página ('+paginas()+'/2)');render();armario()};box.appendChild(pg)}
+  c.appendChild(box)}
+ botao(c,'Fechar',false,fechar)}
+window.armarioNoCorredor=d=>{if(d.querySelector('#armariob'))return;const a=document.createElement('div');a.id='armariob';a.setAttribute('role','button');a.setAttribute('aria-label','Armário');
+ a.style.cssText='position:absolute;left:74%;top:5%;width:11.5%;height:10%;cursor:pointer;border-radius:4px;box-shadow:0 0 10px 3px #ffe27a';a.onclick=e=>{e.stopPropagation();armario()};d.appendChild(a)};
+function ponto(ar,id,label,css,fn){let h=document.getElementById(id);if(!h){h=document.createElement('div');h.id=id;h.setAttribute('role','button');h.setAttribute('aria-label',label);h.style.cssText='position:absolute;cursor:pointer;z-index:90;'+css;h.onclick=e=>{e.stopPropagation();if(!G.over&&!G.prep)fn()};ar.appendChild(h)}return h}
+function entregar(u){const p=st();if(!minhaVez()||!p.colado||p.entregue)return;p.entregue=true;conversa(u,FALAS,SPRY,()=>SPRY)}
+const rd=render;render=function(){const r=rd.apply(this,arguments);if(!G)return r;
+ const ar=document.getElementById('arena'),sai=id=>{const e=document.getElementById(id);if(e)e.remove()};
+ if(!luta()||G.realm){sai('livroyuri');sai('paginachao');fechar();return r}
+ const p=st();
+ ponto(ar,'livroyuri','Livro com um olho na capa','left:62.5%;top:48.4%;width:9%;height:4.6%;border-radius:4px;box-shadow:0 0 8px 3px #ffe27a',livro);
+ if(p.chao)sai('paginachao');else ponto(ar,'paginachao','Página rasgada','left:24%;top:73%;width:44px;height:49px;background:url(pagina.webp) center/contain no-repeat;filter:drop-shadow(0 0 4px #ffe27a)',()=>{p.chao=true;sfxAll('buff');log('📄 Você achou uma página ('+paginas()+'/2)');render()});
+ const v=G.view,ab=document.querySelector('#panel .ab');
+ if(ab&&v&&p.colado&&!p.entregue&&v.side==='e'&&v.boss==='mini'&&v.card==='yuri'&&!v.tf&&G.units.includes(v)){
+  const antes=ab.querySelector(':scope>div'),bt=(txt,off,fn)=>{const b=document.createElement('button');b.textContent=txt;b.disabled=off;b.style.cssText='display:block;width:100%;margin:4px 0;'+(off?'opacity:.4':'color:#ff0;border-color:#ff0');b.onclick=e=>{e.stopPropagation();fn()};ab.insertBefore(b,antes)};
+  bt('📕 Entregar o livro',!minhaVez(),()=>entregar(v));bt('Poupar',true,()=>{})}
+ return r};}
+
+;
+/* ===== Som de poupar: chame somPoupar() ao poupar qualquer Boss ou miniboss ===== */
+{let ac;window.somPoupar=function(){try{if(!SFX.isOn())return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime;
+ [[659,0],[880,.09],[1109,.18],[1319,.27]].forEach(([f,d])=>{const o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(0,t+d);v.gain.linearRampToValueAtTime(.3,t+d+.02);v.gain.exponentialRampToValueAtTime(.001,t+d+.7);o.connect(v).connect(ac.destination);o.start(t+d);o.stop(t+d+.75)})}catch(e){}};}
