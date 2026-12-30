@@ -58,3 +58,11 @@ ACHS.push({id:'primeiro_poema',name:'Seu Primeiro Poema',desc:'Poupe o boss da M
 const pt=petTurn;petTurn=function(s){pt(s);if(!G||G.over||G.pets[s]!=='monijump'||Math.random()>=.15)return;
  log('🐾 Monika Chibi Jumpscare: JUMPSCARE!');bigMsg('😱','scream');
  for(const t of G.units.filter(u=>u.side!==s)){if(G.over)break;if(G.units.includes(t))raw(t,150)}render()};}
+
+;
+/* ===== Cópias do deck inimigo usam a skin e o buff do inimigo ===== */
+{const comSkin=(side,fn)=>{if(!G||!G.skins)return fn();const o=side==='p'?'e':'p',k=G.skins,antes=k[side];k[side]=k[o]||{};try{return fn()}finally{k[side]=antes}};
+window.spawnCopia=function(side,id,o){const u=comSkin(side,()=>spawn(side,id,o));if(u)u.copia=1;return u};
+/* efeitos consultados durante a partida também seguem o dono original */
+const liga=f=>function(u){const a=arguments;return u&&u.copia?comSkin(u.side,()=>f.apply(this,a)):f.apply(this,a)};
+C=liga(C);spriteFor=liga(spriteFor);_raw=liga(_raw);_die=liga(_die);tick=liga(tick);useAb=liga(useAb);}
