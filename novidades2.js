@@ -796,3 +796,30 @@ document.addEventListener('click',e=>{if(!G||G.mode!=='boss'||BOSS!=='monika'||G
  const t=e.target.closest('#forno,#porta,#livroyuri,#paginachao,#armariob,#corredor img,#fornomenu button,#portamenu button,#yurimenu button,#yurimenu img[alt="Página"],#panel .ab button');
  if(!t||/^(Fechar|🚪 Voltar)/.test(t.textContent)||(t.closest('#panel')&&!/Entregar|Poupar/.test(t.textContent)))return;
  e.stopImmediatePropagation();e.preventDefault();log('⚠ Você precisa de uma tropa viva na arena para fazer isso');bigMsg('⚠ PRECISA DE UMA TROPA VIVA','#ffe27a')},true);
+
+;
+/* ===== Boss Monika: dificuldade e avisos por cima ===== */
+{const luta=()=>!!G&&G.mode==='boss'&&BOSS==='monika';
+/* 1) Facada da Yuri: 200 */
+Object.assign(AB.facada,{d:'Causa 200 de dano.',fn:(u,t)=>hit(u,t,200)});
+/* 2) Glitch da Natsuki: atinge 1/3 dos inimigos dela (arredonda para cima) */
+AB.glitchNat={n:'Glitch',c:4,t:'none',e:'🌀',d:'Atinge 1/3 dos inimigos (arredondado para cima): 60 de dano e mais 40 por turno durante 3 turnos.',
+ ok:u=>targets(u,'glitch').length>0,
+ fn:u=>{const l=targets(u,'glitch').slice().sort(()=>Math.random()-.5);for(const t of l.slice(0,Math.ceil(l.length/3))){proj(u,t,'🌀');AB.glitch.fn(u,t)}}};
+const nat=BOSSES.monika.minis.find(m=>m.card==='natsuki');nat.abs=nat.abs.map(k=>k==='glitch'?'glitchNat':k);
+/* 3) todo inimigo em campo usa uma habilidade por turno, inclusive cópias recém-criadas */
+const INV=['natsukiChr','yuriChr','hangar','giveLife','joinUs','guardia','protetor','violaxum','despertar','ajuda','chibiInv'];
+const antes=bot;bot=async function(){if(!luta())return antes.apply(this,arguments);
+ const g=G,vale=()=>G===g&&G.t==='e'&&!G.over,feitos=new Set();await sleep(700);
+ while(vale()){while(G.rap&&vale())await sleep(200);if(!vale())return;
+  const u=G.units.find(x=>x.side==='e'&&!feitos.has(x));if(!u)break;feitos.add(u);
+  if(u.poupada||u.natCalma||stunned(u)||has(u,'silence'))continue;
+  u.abs=u.abs.filter(k=>!INV.includes(k));
+  const ks=u.abs.filter(k=>{const a=AB[k];if(u.cd[k]>0)return false;return['self','none'].includes(a.t)?(!a.ok||a.ok(u,u)):targets(u,k).length>0});
+  if(ks.length){const k=pick(ks);G.el.e=99;if(['self','none'].includes(AB[k].t))useAb(u,k,u);else useAb(u,k,pick(targets(u,k)));G.el.e=0}
+  else if(!u.boss&&u.atk>0){u.fresh=false;const ts=targets(u,'atk');if(!ts.length)continue;attack(u,pick(ts))}
+  else continue;
+  render();await sleep(800)}
+ while(G.rap&&vale())await sleep(200);if(vale()){G.el.e=0;endTurn()}};
+/* 4) avisos grandes acima de tudo */
+document.head.insertAdjacentHTML('beforeend','<style>.big{z-index:2147483600!important}</style>');}
