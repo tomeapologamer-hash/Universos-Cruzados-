@@ -1103,7 +1103,6 @@ ACHS.push({id:'dust_sans',name:'A Poeira de Uma Mente Perdida',desc:'Finalize 10
 const MCH={"spr": "185-spr.webp", "card": "186-card.webp", "ban": "187-ban.webp"};
 /* ===== PET MONIKA CHIBI + conquista Sistema Restaurado ===== */
 PETS.monichibi={n:'Monika Chibi',r:'Lendário',c:'#fc3',price:0,a:'Roubo de Arquivos',d:'Passiva: a cada turno seu, 15% de chance de invocar no seu campo uma tropa do deck inimigo, com 50% da vida máxima. É um clone: não bloqueia a mesma carta do seu deck. Não invoca Soberanos.'};PETIMG.monichibi=MCH.card;PETSPR.monichibi=MCH.spr;
-ACHS.push({id:'sistema_restaurado',name:'Sistema Restaurado',desc:'Mate o boss da Monika pela primeira vez.',reward:{type:'pet',id:'monichibi',label:'Pet Monika Chibi'},requires:null,banner:MCH.ban,on:'bossMonika',check:e=>e.side==='p'});
 function rouboArquivos(s,say){const o=s==='p'?'e':'p';
  /* invoca no seu campo uma tropa do DECK inimigo, com 50% da vida máxima (o deck dele não muda) */
  const pool=G.deck[o].filter(id=>!G.units.concat(G.realm&&G.realm.hid||[]).some(x=>x.clone&&own(x)===s&&ident(x)===id));if(!pool.length)return;

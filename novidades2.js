@@ -663,7 +663,7 @@ const st=()=>G.forno||(G.forno={usado:{},comido:false});
 const pronto=()=>ING.every((_,i)=>st().usado[i]);
 const nat=()=>G.units.find(u=>u.side==='e'&&u.boss==='mini'&&u.card==='natsuki'&&!u.tf);
 const minhaVez=()=>G.t==='p'&&!G.over&&!G.rap;
-const temTropa=()=>G.units.some(u=>u.side==='p'&&!u.sov&&!u.cage&&!u.tf);
+const temTropa=()=>G.units.some(u=>ehTropa(u)&&!u.cage&&!u.tf);
 const sf=spriteFor;spriteFor=function(u){return u.natSpr||sf(u)};
 const fechar=()=>{const d=document.getElementById('fornomenu');if(d)d.remove()};
 function janela(titulo,itens){fechar();const o=document.createElement('div');o.id='fornomenu';o.style.cssText='position:fixed;inset:0;z-index:9500;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -675,7 +675,7 @@ function ingredientes(){const f=st();janela('🔥 Forno · 💧'+G.el.p+(temTrop
  if(f.usado[i]||!minhaVez()||!temTropa()||G.el.p<c)return;G.el.p-=c;f.usado[i]=1;sfxAll('cast');log('Você colocou '+n+' no forno');
  if(pronto()){fechar();log('🧁 O cupcake ficou pronto!');bigMsg('🧁 CUPCAKE PRONTO!','#ff8fc4')}else ingredientes();render()}]))}
 function entregar(){const off=!minhaVez(),n=nat();
- const lista=G.units.filter(u=>u.side==='p'&&!u.sov&&!u.tf).map(u=>[C(u).name+' · ❤️'+u.hp+'/'+u.max,off,()=>{if(!minhaVez()||!G.units.includes(u))return;st().comido=true;fechar();heal(u,150);log(C(u).name+' comeu o cupcake (+150)');render()}]);
+ const lista=G.units.filter(u=>ehTropa(u)&&!u.tf).map(u=>[C(u).name+' · ❤️'+u.hp+'/'+u.max,off,()=>{if(!minhaVez()||!G.units.includes(u))return;st().comido=true;fechar();heal(u,150);log(C(u).name+' comeu o cupcake (+150)');render()}]);
  if(n&&!n.poupada)lista.push(['🧁 Natsuki',off,()=>{if(minhaVez()&&G.units.includes(n))cenaNat(n)}]);
  janela('Para quem é o cupcake?',lista)}
 const cenaNat=n=>{st().comido=true;conversa(n,FALAS,FELIZ,i=>i===3||i===4?BRAVA:FELIZ)};
@@ -792,7 +792,7 @@ const rd=render;render=function(){const r=rd.apply(this,arguments);if(!G)return 
 ;
 /* ===== Boss Monika: interagir para poupar exige uma tropa viva e livre ===== */
 document.addEventListener('click',e=>{if(!G||G.mode!=='boss'||BOSS!=='monika'||G.over||!e.target.closest)return;
- if(G.units.some(u=>u.side==='p'&&!u.sov&&!u.cage&&!u.tf&&u.hp>0))return;
+ if(G.units.some(u=>ehTropa(u)&&!u.cage&&!u.tf&&u.hp>0))return;
  const t=e.target.closest('#forno,#porta,#livroyuri,#paginachao,#armariob,#corredor img,#fornomenu button,#portamenu button,#yurimenu button,#yurimenu img[alt="Página"],#panel .ab button');
  if(!t||/^(Fechar|🚪 Voltar)/.test(t.textContent)||(t.closest('#panel')&&!/Entregar|Poupar/.test(t.textContent)))return;
  e.stopImmediatePropagation();e.preventDefault();log('⚠ Você precisa de uma tropa viva na arena para fazer isso');bigMsg('⚠ PRECISA DE UMA TROPA VIVA','#ffe27a')},true);
@@ -823,3 +823,7 @@ const antes=bot;bot=async function(){if(!luta())return antes.apply(this,argument
  while(G.rap&&vale())await sleep(200);if(vale()){G.el.e=0;endTurn()}};
 /* 4) avisos grandes acima de tudo */
 document.head.insertAdjacentHTML('beforeend','<style>.big{z-index:2147483600!important}</style>');}
+
+;
+/* na batalha da Monika não há Soberano do jogador: todo aliado é tropa (Senpai incluso) */
+function ehTropa(u){return u.side==='p'}
