@@ -485,12 +485,12 @@ const rd=render;render=function(){const v=G&&G.view;if(!(luta()&&v&&v.boss&&!v.t
 
 ;
 /* ===== MODIFICADORES: Estratégia Tripla e Proteção ao Líder ===== */
-{const MOD={tripla:false,prot:false};window.MODS=MOD;
-const INFO={tripla:['🎲 Estratégia Tripla','Monte o deck escolhendo 1 entre 3 opções, só com o que você desbloqueou.'],prot:['🛡️ Proteção ao Líder','O Soberano não pode ser afetado enquanto tiver tropa aliada no campo.']};
+{const MOD={tripla:false,prot:false,conf:false};window.MODS=MOD;
+const INFO={conf:['⚔️ Conflito de Invocáveis','Cada jogador escolhe 8 invocáveis para usar no lugar das tropas.'],tripla:['🎲 Estratégia Tripla','Monte o deck escolhendo 1 entre 3 opções, só com o que você desbloqueou.'],prot:['🛡️ Proteção ao Líder','O Soberano não pode ser afetado enquanto tiver tropa aliada no campo.']};
 const box=document.createElement('div');box.style.cssText='width:100%;text-align:center';let aberto=false;
 function draw(){const n=Object.keys(MOD).filter(k=>MOD[k]).length;
  box.innerHTML='<button class="mb" data-k="_" style="display:block;margin:6px auto">🧩 Modificadores: '+(n?n+' ativo'+(n>1?'s':''):'nenhum')+'</button>'+(aberto?Object.entries(INFO).map(([k,[t,d]])=>'<button class="mb tg'+(MOD[k]?' sel':'')+'" data-k="'+k+'" style="display:block;margin:6px auto;width:min(300px,90%)">'+(MOD[k]?'✓ ':'')+t+'<br><small>'+d+'</small></button>').join(''):'')}
-box.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k==='_')aberto=!aberto;else MOD[k]=!MOD[k];draw()};draw();
+box.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k==='_')aberto=!aberto;else{MOD[k]=!MOD[k];}draw()};draw();
 const por=()=>{const m=document.querySelector('[data-mab]');if(m&&m.parentNode.nextSibling!==box)m.parentNode.after(box)};
 new MutationObserver(por).observe(document.body,{childList:true,subtree:true});por();
 
