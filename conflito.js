@@ -28,7 +28,8 @@ const ps=passiveStrike;passiveStrike=function(u){if(!u.ci)return ps.apply(this,a
 const cs=coverShot;coverShot=function(u){if(!u.ci)return cs.apply(this,arguments)};
 const tk=tick;tick=function(u){if(!(u.ci&&u.card==='bear'))return tk.apply(this,arguments);const c=CARDS.bear;CARDS.bear=Object.assign({},c,{dmgS:0});try{return tk.apply(this,arguments)}finally{CARDS.bear=c}};
 const gt=gasterTick;gasterTick=function(u){if(!u.ci)return gt.apply(this,arguments)};
-const st=startTurn;startTurn=function(s){const l=G.units.filter(u=>u.ci&&(u.card==='alucsans'||u.card==='alucund')&&!u.cage);l.forEach(u=>u.cage={fx:[]});try{return st.apply(this,arguments)}finally{l.forEach(u=>delete u.cage)}};
+/* o ataque automático procura pelo nome da carta: a unidade do deck usa um nome próprio só durante o turno (sem mexer na gaiola) */
+const st=startTurn;startTurn=function(s){const l=G.units.filter(u=>u.ci&&(u.card==='alucsans'||u.card==='alucund')).map(u=>[u,u.card]);l.forEach(([u,id])=>{CARDS['ci_'+id]=CARDS[id];u.card='ci_'+id});try{return st.apply(this,arguments)}finally{l.forEach(([u,id])=>{if(u.card==='ci_'+id)u.card=id})}};
 
 /* uso único (só a Mini Monika repete; morcego: até 3) */
 const it=isTroop;isTroop=function(id){return em()&&T[id]?id!=='mini':it.apply(this,arguments)};
