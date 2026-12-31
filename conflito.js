@@ -8,32 +8,37 @@ const ativa=(n,c,e,d,fn,all)=>({n,c,e,d,cd:1,t:all?'none':'enemy',fn});
 const dano=(n,c,e,v)=>ativa(n,c,e,'Causa '+v+' de dano a um inimigo em qualquer lugar da arena.',(u,t)=>{hit(u,t,v);pop(t,e)});
 Object.assign(AB,{ci_thorn:dano('Espinho Mortal',2,'🌹',120),ci_ants:dano('Fúria das Formigas',2,'🐜',80),ci_cheese:dano('Queijo Explosivo',2,'🧀',100),
 ci_cover:dano('Tiro de Cobertura',2,'🔫',100),ci_spear:dano('Lança',3,'🔱',150),
-ci_scare:ativa('Jumpscare',3,'😱','Causa 50 de dano a todos os inimigos.',u=>{sfxAll('scare');G.units.filter(x=>x.side!==u.side).forEach(t=>{if(!G.over&&G.units.includes(t))hit(u,t,50)})},1)});
+ci_scare:ativa('Jumpscare',3,'😱','Causa 100 de dano a todos os inimigos.',u=>{sfxAll('scare');G.units.filter(x=>x.side!==u.side).forEach(t=>{if(!G.over&&G.units.includes(t))hit(u,t,100)})},1)});
 const orig={},TROCA={petalas:'ci_petalas',seiva:'ci_seiva'};
 window.aplicar_ci=aplicar;
+/* nas cartas muda SÓ o elixir e o texto; vida, dano e habilidades vão apenas na unidade do deck,
+   assim quem é invocado por Soberano ou habilidade continua original */
 function aplicar(on){for(const id in T){const o=orig[id]||(orig[id]=CARDS[id]);if(!o)continue;if(!on){CARDS[id]=o;continue}
- if(CARDS[id]!==o)continue;const[c,hp,atk,ab]=T[id],n=Object.assign({},o,{cost:c});if(hp)n.hp=hp;if(atk)n.atk=atk;
- if(ab){n.abs=(o.abs||[]).concat(ab);n.pas=pas('⚡ '+AB[ab].n+' agora é habilidade ativa.')}
- n.abs=(n.abs||[]).map(k=>TROCA[k]||k);
- if(id==='lilly')delete n.thorn;if(id==='trunk')delete n.ants;if(id==='panpa')delete n.cover;if(id==='bear'){delete n.dmgS;n.pas=n.pas.concat('👹 Ao morrer, vira Atrocity.')}
- CARDS[id]=n}
- const a=orig.atrocity||(orig.atrocity=CARDS.atrocity);CARDS.atrocity=on?Object.assign({},a,{hp:650}):a}
+ if(CARDS[id]!==o)continue;const[c,hp,atk,ab]=T[id];
+ CARDS[id]=Object.assign({},o,{cost:c,pas:['⚔️ Neste modo: '+(hp||o.hp)+' de vida, '+(atk||o.atk)+' de dano'+(ab?', '+AB[ab].n+' é ativa':'')+'.'].concat(o.pas||[])})}}
+function vestir(u){u.ci=1;if(u.card==='atrocity'){u.hp=u.max=650;return}
+ const[,hp,atk,ab]=T[u.card];if(hp)u.hp=u.max=hp;if(atk)u.atk=atk;
+ u.abs=(u.abs||[]).map(k=>TROCA[k]||k);if(ab&&!u.abs.includes(ab))u.abs=u.abs.concat(ab);
+ if(u.card==='alucsans')fxAdd(u,'dodge',999,8)}
 const em=()=>!!(G&&G.conflito);
 
 /* passivas automáticas que viraram ativas */
-const ft=freddyTurn;freddyTurn=function(s){if(!em())return ft.apply(this,arguments)};
-const gt=gasterTick;gasterTick=function(u){if(!em())return gt.apply(this,arguments)};
-const st=startTurn;startTurn=function(s){const l=em()?G.units.filter(u=>(u.card==='alucsans'||u.card==='alucund')&&!u.cage):[];l.forEach(u=>u.cage=1);try{return st.apply(this,arguments)}finally{l.forEach(u=>delete u.cage)}};
+const ft=freddyTurn;freddyTurn=function(s){const l=G.units.filter(u=>u.ci&&u.card==='freddy'),fx={k:'nullp',t:1};l.forEach(u=>u.fx=(u.fx||[]).concat(fx));try{return ft.apply(this,arguments)}finally{l.forEach(u=>u.fx=u.fx.filter(x=>x!==fx))}};
+const ps=passiveStrike;passiveStrike=function(u){if(!u.ci)return ps.apply(this,arguments)};
+const cs=coverShot;coverShot=function(u){if(!u.ci)return cs.apply(this,arguments)};
+const tk=tick;tick=function(u){if(!(u.ci&&u.card==='bear'))return tk.apply(this,arguments);const c=CARDS.bear;CARDS.bear=Object.assign({},c,{dmgS:0});try{return tk.apply(this,arguments)}finally{CARDS.bear=c}};
+const gt=gasterTick;gasterTick=function(u){if(!u.ci)return gt.apply(this,arguments)};
+const st=startTurn;startTurn=function(s){const l=G.units.filter(u=>u.ci&&(u.card==='alucsans'||u.card==='alucund')&&!u.cage);l.forEach(u=>u.cage={fx:[]});try{return st.apply(this,arguments)}finally{l.forEach(u=>delete u.cage)}};
 
 /* uso único (só a Mini Monika repete; morcego: até 3) */
 const it=isTroop;isTroop=function(id){return em()&&T[id]?id!=='mini':it.apply(this,arguments)};
 const sm=summon;summon=function(s,id){const g=G,antes=g.units.slice(),r=sm.apply(this,arguments);
- if(!em()||NET.role==='guest')return r;const u=g.units.find(x=>!antes.includes(x)&&x.card===id);if(!u)return r;
+ if(!em()||NET.role==='guest')return r;const u=g.units.find(x=>!antes.includes(x)&&x.card===id);if(!u)return r;vestir(u);
  if(id==='morcego'){u.clone=1;g.bats=g.bats||{p:0,e:0};if(++g.bats[s]<3)delete g.used[s].morcego}
- if(id==='mini'){const v=g.units.filter(x=>x.side!==s&&x.side!=='n'&&!x.sov).sort((a,b)=>b.hp-a.hp)[0];if(v){u.vitima=v;g.units=g.units.filter(x=>x!==v);log('Mini Monika substituiu '+C(v).name)}}
+
  render();return r};
 const dd=die;die=function(t){const g=G,tinha=em()&&t&&g.units.includes(t),r=dd.apply(this,arguments);
- if(tinha&&!g.units.includes(t)){if(t.card==='bear'){const a=spawn(t.side,'atrocity');if(a){a.x=t.x;a.y=t.y;log('Bear virou Atrocity!')}}
+ if(tinha&&!g.units.includes(t)){if(t.card==='bear'){const a=spawn(t.side,'atrocity');if(a){vestir(a);a.x=t.x;a.y=t.y;log('Bear virou Atrocity!')}}
   if(t.vitima){g.units.push(t.vitima);log(C(t.vitima).name+' voltou ao campo');t.vitima=null}}return r};
 
 /* tela de escolha */
@@ -42,7 +47,7 @@ function escolher(){return new Promise(ok=>{aplicar(true);const sel=[],o=documen
  o.innerHTML='<h3>Conflito de Invocáveis: escolha 8</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px"></div><div style="position:sticky;bottom:0;background:#0b0b14;padding:8px"><button class="mb ok" disabled>Começar (0/8)</button> <button class="mb no">Cancelar</button></div>';
  const grade=o.children[1],b=o.querySelector('.ok'),fim=v=>{o.remove();aplicar(false);ok(v)};
  for(const id in T){const c=CARDS[id];if(!c)continue;const k=document.createElement('button');k.className='mb';k.style.cssText='margin:0;width:100%;min-width:0';
-  k.innerHTML='<img src="'+(c.card||c.img)+'" style="width:100%;height:80px;object-fit:contain" alt=""><br><b>'+c.name+'</b><br><small>💧'+c.cost+' ❤️'+c.hp+' ⚔️'+c.atk+'</small>';
+  const[,vh,va]=T[id];k.innerHTML='<img src="'+(c.card||c.img)+'" style="width:100%;height:80px;object-fit:contain" alt=""><br><b>'+c.name+'</b><br><small>💧'+c.cost+' ❤️'+(vh||c.hp)+' ⚔️'+(va||c.atk)+'</small>';
   k.onclick=e=>{e.stopPropagation();const i=sel.indexOf(id);if(i>=0)sel.splice(i,1);else if(sel.length<8)sel.push(id);else return;k.style.outline=sel.includes(id)?'3px solid gold':'';b.textContent='Começar ('+sel.length+'/8)';b.disabled=sel.length!==8};grade.append(k)}
  b.onclick=e=>{e.stopPropagation();fim(sel)};o.querySelector('.no').onclick=e=>{e.stopPropagation();fim(null)};document.body.append(o)})}
 
@@ -52,8 +57,8 @@ function uma(titulo,ids,info){return new Promise(ok=>{const o=document.createEle
  o.innerHTML='<h3>'+titulo+'</h3><div style="display:flex;gap:8px;justify-content:center;width:100%"></div><button class="mb">Cancelar</button>';
  for(const id of shuf(ids).slice(0,3)){const b=document.createElement('button');b.className='mb';b.style.cssText='flex:1;max-width:200px;min-width:0;margin:0';b.innerHTML=info(id);b.onclick=e=>{e.stopPropagation();o.remove();ok(id)};o.children[1].append(b)}
  o.lastChild.onclick=e=>{e.stopPropagation();o.remove();ok(null)};document.body.append(o)})}
-const carta=id=>{const c=CARDS[id];return'<img src="'+(c.card||c.img)+'" style="width:100%;max-height:200px;object-fit:contain" alt=""><br><b>'+c.name+'</b><br><small>❤️'+c.hp+' ⚔️'+c.atk+(c.sov?'':' · '+c.cost+'💧')+'</small>'};
-async function montar(tripla){if(!tripla){const d=await escolher();return d&&{cards:d,sov:selDeck().sov}}
+const carta=id=>{const c=Object.assign({},CARDS[id]);if(T[id]){c.hp=T[id][1]||c.hp;c.atk=T[id][2]||c.atk}return'<img src="'+(c.card||c.img)+'" style="width:100%;max-height:200px;object-fit:contain" alt=""><br><b>'+c.name+'</b><br><small>❤️'+c.hp+' ⚔️'+c.atk+(c.sov?'':' · '+c.cost+'💧')+'</small>'};
+async function montar(tripla){if(!tripla){const d=await escolher();return d&&{cards:d,sov:(selDeck()||{}).sov||LASTSV||'monika'}}
  const cards=[];aplicar(true);try{
   for(let i=1;i<=8;i++){const id=await uma('Invocável '+i+' de 8',Object.keys(T).filter(x=>!cards.includes(x)),carta);if(!id)return null;cards.push(id);aplicar(true)}
   const sov=await uma('Escolha o Soberano',ALLS.filter(s=>!locked('sov',s)),carta);if(!sov)return null;
@@ -71,7 +76,7 @@ const ini=init;init=function(dk,sv,edk,esv,eqs){const a=arguments,online=forcar|
  const comecar=(d,bot,sov)=>{const antes=LASTDK;aplicar(true);semTripla(()=>ini(d,sov||sv||LASTSV,bot,esv,eqs));LASTDK=antes;G.conflito=true;render()};
  if(online)return comecar(dk,edk);
  if(ocupado)return;ocupado=true;BOSS=null;
- montar(MODS.tripla).then(d=>{ocupado=false;if(!d)return showMenu();document.querySelector('#menu').style.display='none';comPet(d.pet,()=>comecar(d.cards,shuf(Object.keys(T)).slice(0,8),d.sov))})};
+ montar(MODS.tripla).then(d=>{ocupado=false;if(!d)return showMenu();document.querySelector('#menu').style.display='none';comPet(d.pet,()=>comecar(d.cards,shuf(Object.keys(T)).slice(0,8),MODS.tripla?d.sov:sv||d.sov))})};
 const rd=render;render=function(){aplicar(em());return rd.apply(this,arguments)};
 
 /* online */
@@ -99,3 +104,22 @@ const dd=die;die=function(t){const g=G,vivo=em()&&t&&g.units.includes(t),r=dd.ap
  if(vivo&&!g.units.includes(t)&&t.seivas){for(const id of t.seivas){const a=g.units.find(x=>x.id===id);if(a)a.dmgB-=.5}t.seivas=null}return r};
 /* ao voltar ao menu, as cartas voltam ao normal */
 const menu=showMenu;showMenu=function(){aplicar_ci(false);return menu.apply(this,arguments)};}
+
+/* Mini Monika = Monificação: o inimigo escolhido vira Mini Monika do seu lado e volta quando ela morre */
+{const em=()=>!!(G&&G.conflito);let alvoRede=null;
+const alvos=s=>targets({side:s,fx:[],cd:{}},'bug');
+function escolherAlvo(l,ok){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0b14ee;color:#fff;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px';
+ o.innerHTML='<h3>Mini Monika: quem ela vai substituir?</h3>';
+ for(const t of l.concat(null)){const b=document.createElement('button');b.className='mb';b.textContent=t?C(t).name+' ❤️'+t.hp:'Cancelar';b.onclick=e=>{e.stopPropagation();o.remove();if(t)ok(t.id)};o.append(b)}document.body.append(o)}
+const sm=summon;summon=function(s,id,x,y){
+ if(!em()||id!=='mini')return sm.apply(this,arguments);
+ const l=alvos(s),g=G;
+ const virar=tid=>{const t=alvos(s).find(u=>u.id===tid);if(G!==g||!t||g.el[s]<CARDS.mini.cost)return;g.el[s]-=CARDS.mini.cost;sfxAll('summon');AB.bug.fn({side:s},t);t.clone=1;t.atk=50;log('Mini Monika substituiu um inimigo');render()};
+ if(!l.length){log('Mini Monika precisa de uma tropa inimiga para substituir (máximo de 2 na arena)');return render()}
+ if(NET.role==='guest')return escolherAlvo(l,tg=>NET.send({t:'summon',id,tg}));
+ if(NET.role==='host'&&s==='e')return virar(alvoRede);
+ if(!NET.role&&s==='e')return virar(l.slice().sort((a,b)=>b.hp-a.hp)[0].id);
+ escolherAlvo(l,virar)};
+const om=onMsg;onMsg=function(c,m){if(m&&m.t==='summon'&&m.id==='mini')alvoRede=m.tg;return om.apply(this,arguments)};
+/* ataque básico para todos, menos os morcegos */
+const rd=render;render=function(){if(em()&&NET.role!=='guest')for(const u of G.units)if(!u.sov&&u.card!=='morcego'&&!u.atk)u.atk=50;return rd.apply(this,arguments)};}
