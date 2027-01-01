@@ -13,8 +13,8 @@ const mult=u=>(1+.08*(u.fardo||0))*(u.cha>0?.5:1);
 const vivo=u=>G.units.includes(u);
 const dano=(u,t,v)=>{if(!G.over&&vivo(t))hit(u,t,Math.round(v*mult(u)))};
 Object.assign(AB,{
-ag_tri:{n:'Tridente Real',c:3,t:'enemy',e:'🔱',d:'1/3 cada: 180 de dano; 150 + Marca Laranja (250 se não usar ativa no próximo turno); ou 150 + Marca Azul (250 se usar ativa).',fn:(u,t)=>{const r=Math.floor(Math.random()*3);G.miss=null;sfxAll('tridente');proj(u,t,'tri:'+['vermelho','laranja','azul'][r]);dano(u,t,r?150:180);if(!r||!vivo(t)||G.miss===t)return;const k=r===1?'agOr':'agAz';fxAdd(t,k,9999,Math.round(250*mult(u)));Object.assign(t.fx.find(f=>f.k===k),{ag:u.id,de:u.side});pop(t,r===1?'🟠':'🔵')}},
-ag_chamas:{n:'Chamas do Rei',c:4,t:'none',fire:1,e:'🔥',d:'70 de fogo em todos os inimigos e veneno de 20 por 3 turnos.',fn:u=>{for(const t of G.units.filter(x=>x.side!==u.side&&x.side!=='n')){if(G.over||!vivo(t))continue;G.miss=null;dano(u,t,70);if(vivo(t)&&G.miss!==t){fxAdd(t,'poison',3,Math.round(20*mult(u)));t.fx.find(f=>f.k==='poison').ag=u.id}}}},
+ag_tri:{n:'Tridente Real',c:3,t:'enemy',e:'🔱',d:'1/3 cada: 180 de dano; 150 + Marca Laranja (250 se não usar ativa no próximo turno); ou 150 + Marca Azul (250 se usar ativa). As marcas duram até o fim do próximo turno do alvo.',fn:(u,t)=>{const r=Math.floor(Math.random()*3);G.miss=null;sfxAll('tridente');proj(u,t,'tri:'+['vermelho','laranja','azul'][r]);dano(u,t,r?150:180);if(!r||!vivo(t)||G.miss===t)return;const k=r===1?'agOr':'agAz';fxAdd(t,k,9999,Math.round(250*mult(u)));Object.assign(t.fx.find(f=>f.k===k),{ag:u.id,de:u.side});pop(t,r===1?'🟠':'🔵')}},
+ag_chamas:{n:'Chamas do Rei',c:4,t:'none',fire:1,e:'🔥',d:'70 de fogo em todos os inimigos e veneno de 20 por 3 turnos.',fn:u=>{for(const t of G.units.filter(x=>x.side!==u.side&&x.side!=='n')){if(G.over||!vivo(t))continue;G.miss=null;proj(u,t,'fogo');dano(u,t,70);if(vivo(t)&&G.miss!==t){fxAdd(t,'poison',3,Math.round(20*mult(u)));t.fx.find(f=>f.k==='poison').ag=u.id}}}},
 ag_dog:{n:'Chamado da Majestade',c:4,t:'none',e:'🐶',d:'Invoca o Greater Dog (900 de vida).',ok:u=>!G.units.some(x=>x.side===u.side&&x.card==='gdog'),fn:u=>{spawn(u.side,'gdog')}},
 ag_cha:{n:'Chá Calmante',c:2,t:'none',e:'🍵',d:'Cura 100, remove Soulless e reduz em 50% o dano das habilidades do Asgore por 3 turnos.',fn:u=>{u.fx=u.fx.filter(f=>f.k!=='soulless');healX(u,100);u.cha=3}},
 ag_almas:{n:'Bênção das Almas',c:3,t:'none',e:'🤍',d:'Consome todas as almas e cura 50 por alma.',fn:u=>{if(u.souls)healX(u,50*u.souls);u.souls=0}},
@@ -39,10 +39,10 @@ const dd=die;die=function(t){const g=G,id=t&&t.card,ok=t&&g.units.includes(t),r=
 /* marcas */
 const ua=useAb;useAb=function(u,k,t,x){if(NET.role==='guest')return ua.apply(this,arguments);
  const az=u.fx.find(f=>f.k==='agAz'),or=u.fx.find(f=>f.k==='agOr'),r=ua.apply(this,arguments);if(or)or.usou=1;
- if(az&&vivo(u)){u.fx=u.fx.filter(f=>f!==az);cobrar(u,az)}render();return r};
+ if(az&&vivo(u)){u.fx=u.fx.filter(f=>f!==az);pop(u,'🔵 Se mexeu!');cobrar(u,az)}render();return r};
 function cobrar(t,f){const antes=autor;autor=f.ag;log('Marca do Rei: '+f.v+' de dano em '+C(t).name);try{raw(t,f.v)}finally{autor=antes}}
 const st=startTurn;startTurn=function(s){
- if(!G.over)for(const t of G.units.slice()){const f=(t.fx||[]).find(f=>f.k==='agOr'&&f.de===s);if(f&&vivo(t)){t.fx=t.fx.filter(x=>x!==f);if(!f.usou)cobrar(t,f)}}
+ if(!G.over)for(const t of G.units.slice()){for(const f of(t.fx||[]).filter(f=>(f.k==='agOr'||f.k==='agAz')&&f.de===s)){if(!vivo(t))break;t.fx=t.fx.filter(x=>x!==f);if(f.k==='agOr'&&!f.usou){pop(t,'🟠 Ficou parado!');cobrar(t,f)}}}
  const r=st.apply(this,arguments);
  for(const a of G.units.filter(x=>x.card==='asgore'&&x.side===s))if(a.cha>0)a.cha--;
  for(const d of G.units.filter(x=>x.card==='gdog'&&x.side===s)){if(G.over||!vivo(d)||stunned(d)||has(d,'nullp'))continue;
@@ -90,7 +90,7 @@ const rd=render;render=function(){const r=rd.apply(this,arguments);document.quer
 function desafio(fim){const o=document.createElement('div');
  o.style.cssText='position:fixed;inset:0;z-index:100000;background:#000e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;user-select:none';
  o.innerHTML='<h3>👑 Desafio do Rei</h3><canvas width="300" height="300" style="border:4px solid #fff;background:#000;width:min(88vw,340px)"></canvas><div>Arraste o dedo (ou use as setas) para desviar!</div><div></div>';
- document.body.append(o);const c=o.children[1],g=c.getContext('2d'),txt=o.children[3],k={};
+ sfx('btstart');document.body.append(o);const c=o.children[1],g=c.getContext('2d'),txt=o.children[3],k={};
  let x=150,y=150,h=0,inv=0,t=-1.2,prox=0,ant=null,px=null;const bolas=[];
  const move=(dx,dy)=>{x=Math.max(8,Math.min(292,x+dx));y=Math.max(8,Math.min(292,y+dy))};
  o.onpointerdown=e=>{px=[e.clientX,e.clientY]};o.onpointerup=o.onpointercancel=()=>px=null;
@@ -117,3 +117,12 @@ const st=startTurn;startTurn=function(s){const r=st.apply(this,arguments);
  const a=G.units.find(x=>x.card==='asgore'&&x.side===s);if(a&&!G.over&&!G.rap&&!stunned(a)&&!has(a,'nullp')&&Math.random()<.25)lancar(a);return r};
 const pf=playFx;playFx=function(f){if(f[0]==='rei')return desafio(h=>NET.send({t:'rei',n:f[1],h}));return pf.apply(this,arguments)};
 const om=onMsg;onMsg=function(c,m){if(m&&m.t==='rei'){if(c===NET.conn&&NET.role==='host'&&espera)espera(m.n,m.h);return}return om.apply(this,arguments)};}
+
+/* Chamas do Rei: bola de fogo voando até cada inimigo, e som da Green Soul no Desafio */
+{const pj=proj;proj=function(a,b,em){if(em!=='fogo')return pj.apply(this,arguments);
+ if(NET.role==='host')NET.fxq.push(['proj',a.id,b.id,em]);
+ const q=i=>document.querySelector('#arena [data-id="'+i+'"]:not(.ring):not(.agtri)'),ea=q(a.id),eb=q(b.id);if(!ea||!eb)return;
+ const A=ea.getBoundingClientRect(),B=eb.getBoundingClientRect(),i=document.createElement('img');i.src='fogo-chamas.png';
+ i.style.cssText='position:fixed;height:64px;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);transition:left .6s ease-in,top .6s ease-in,opacity .25s';
+ const pos=R=>{i.style.left=R.left+R.width/2+'px';i.style.top=R.top+R.height/2+'px'};pos(A);document.body.append(i);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>pos(B)));setTimeout(()=>i.style.opacity=0,800);setTimeout(()=>i.remove(),1100)};}
