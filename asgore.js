@@ -2,7 +2,7 @@
 {const HUMANOS=['sayori','sayori2','dave','william','henry','senpaiT','elliet','ellry'],hum=id=>HUMANOS.includes(id);let autor=null;
 SPR.asgore='asgore.png';SPR.gdog='gdog.png';CARDIMG.asgore='asgore-card.jpg';
 CARDS.asgore={name:'Asgore',sov:1,img:SPR.asgore,imgSL:'asgore-soulless.png',card:CARDIMG.asgore,hp:2500,atk:70,cost:0,emoji:'👑',uni:'Undertale',soulbound:1,abs:['ag_tri','ag_chamas','ag_dog','ag_cha','ag_almas'],
-pas:['💔 Soulbound: só sai do Soulless com o Chá Calmante.','🤍 Absorção das Almas: cada tropa ou invocável finalizado vira 1 alma. Uma alma impede o Soulless.','⚖️ Fardo das Almas: finalizar um humano cura 100 e dá +8% de dano permanente.','🔥 Desafio do Rei: no seu turno, 25% de chance de desafiar um inimigo a desviar das chamas (50 de dano por acerto).','👑 Rei dos Monstros: +50 de vida máxima por tropa não humana no deck e -5% de dano por aliado não humano vivo.']};
+pas:['💔 Soulbound: só sai do Soulless com o Chá Calmante.','🤍 Absorção das Almas: cada tropa ou invocável finalizado vira 1 alma. Uma alma impede o Soulless.','⚖️ Fardo das Almas: finalizar um humano cura 100 e dá +8% de dano permanente.','🔥 Desafio do Rei: no seu turno, 25% de chance de desafiar um inimigo a desviar das chamas (50 de dano por acerto).','👑 Rei dos Monstros: +25 de vida máxima por tropa não humana no deck e -5% de dano por aliado não humano vivo.']};
 CARDS.gdog={name:'Greater Dog',img:SPR.gdog,imgSL:'gdog-soulless.png',card:SPR.gdog,hp:900,atk:0,cost:0,emoji:'🐶',uni:'Undertale',soulbound:1,abs:['ag_prot'],
 pas:['🔱 Lança Canina: 25% de chance por turno de causar 120 a um inimigo aleatório.','👑 Proteção à Alma do Rei: a cada turno, 80 de dano em todos os inimigos com Demolidor de Almas.','🐾 Alma de Monstro: conta como não humano.','💔 Soulbound.']};
 ALLS.push('asgore');
@@ -13,12 +13,12 @@ const mult=u=>(1+.08*(u.fardo||0))*(u.cha>0?.5:1);
 const vivo=u=>G.units.includes(u);
 const dano=(u,t,v)=>{if(!G.over&&vivo(t))hit(u,t,Math.round(v*mult(u)))};
 Object.assign(AB,{
-ag_tri:{n:'Tridente Real',c:3,t:'enemy',e:'🔱',d:'1/3 cada: 180 de dano; 150 + Marca Laranja (250 se não usar ativa no próximo turno); ou 150 + Marca Azul (250 se usar ativa). As marcas duram até o fim do próximo turno do alvo.',fn:(u,t)=>{const r=Math.floor(Math.random()*3);G.miss=null;sfxAll('tridente');proj(u,t,'tri:'+['vermelho','laranja','azul'][r]);dano(u,t,r?150:180);if(!r||!vivo(t)||G.miss===t)return;const k=r===1?'agOr':'agAz';fxAdd(t,k,9999,Math.round(250*mult(u)));Object.assign(t.fx.find(f=>f.k===k),{ag:u.id,de:u.side});pop(t,r===1?'🟠':'🔵')}},
-ag_chamas:{n:'Chamas do Rei',c:4,t:'none',fire:1,e:'🔥',d:'70 de fogo em todos os inimigos e veneno de 20 por 3 turnos.',fn:u=>{for(const t of G.units.filter(x=>x.side!==u.side&&x.side!=='n')){if(G.over||!vivo(t))continue;G.miss=null;proj(u,t,'fogo');dano(u,t,70);if(vivo(t)&&G.miss!==t){fxAdd(t,'poison',3,Math.round(20*mult(u)));t.fx.find(f=>f.k==='poison').ag=u.id}}}},
-ag_dog:{n:'Chamado da Majestade',c:4,t:'none',e:'🐶',d:'Invoca o Greater Dog (900 de vida).',ok:u=>!G.units.some(x=>x.side===u.side&&x.card==='gdog'),fn:u=>{spawn(u.side,'gdog')}},
+ag_tri:{n:'Tridente Real',c:3,t:'enemy',e:'🔱',d:'1/3 cada: 150 de dano; 100 + Marca Laranja (250 se não usar ativa no próximo turno); ou 100 + Marca Azul (250 se usar ativa). As marcas duram até o fim do próximo turno do alvo.',fn:(u,t)=>{const r=Math.floor(Math.random()*3);G.miss=null;sfxAll('tridente');proj(u,t,'tri:'+['vermelho','laranja','azul'][r]);dano(u,t,r?100:150);if(!r||!vivo(t)||G.miss===t)return;const k=r===1?'agOr':'agAz';fxAdd(t,k,9999,Math.round(250*mult(u)));Object.assign(t.fx.find(f=>f.k===k),{ag:u.id,de:u.side});pop(t,r===1?'🟠':'🔵')}},
+ag_chamas:{n:'Chamas do Rei',c:4,t:'none',fire:1,e:'🔥',d:'50 de fogo em todos os inimigos e veneno de 20 por 2 turnos.',fn:u=>{for(const t of G.units.filter(x=>x.side!==u.side&&x.side!=='n')){if(G.over||!vivo(t))continue;G.miss=null;proj(u,t,'fogo');dano(u,t,50);if(vivo(t)&&G.miss!==t){fxAdd(t,'poison',2,Math.round(20*mult(u)));t.fx.find(f=>f.k==='poison').ag=u.id}}}},
+ag_dog:{n:'Chamado da Majestade',c:4,t:'self',place:1,e:'🐶',d:'Invoca o Greater Dog (900 de vida).',ok:u=>!G.units.some(x=>x.side===u.side&&x.card==='gdog'),fn:(u,t,x)=>{const s=spawn(u.side,'gdog');if(s)placeAt(s,u.side,x)}},
 ag_cha:{n:'Chá Calmante',c:2,t:'none',e:'🍵',d:'Cura 100, remove Soulless e reduz em 50% o dano das habilidades do Asgore por 3 turnos.',fn:u=>{u.fx=u.fx.filter(f=>f.k!=='soulless');healX(u,100);u.cha=3}},
 ag_almas:{n:'Bênção das Almas',c:3,t:'none',e:'🤍',d:'Consome todas as almas e cura 50 por alma.',fn:u=>{if(u.souls)healX(u,50*u.souls);u.souls=0}},
-ag_prot:{n:'Proteção Real',c:1,t:'ally',e:'🛡️',d:'Escolha até 2 aliados (a segunda escolha é grátis). O Greater Dog absorve 33% do dano deles.',fn:(u,t)=>{if(t===u)return;let l=(u.prot||[]);if(l.length>=2)l=[];if(l.length===1)G.el[u.side]++;if(!l.includes(t.id))l.push(t.id);u.prot=l;pop(t,'🛡️')}}});
+ag_prot:{n:'Proteção Real',c:1,t:'ally',e:'🛡️',d:'Escolha até 2 aliados diferentes (a segunda escolha é grátis). O Greater Dog absorve 33% do dano deles.',fn:(u,t)=>{const l=protegidos(u);if(t===u||l.includes(t.id)||l.length>=2)return;if(l.length===1)G.el[u.side]++;l.push(t.id);u.prot=l;pop(t,'🛡️')}}});
 
 /* Soulless: uma alma impede; só o chá remove */
 const fa=fxAdd;fxAdd=function(u,k){if(k==='soulless'&&u.card==='asgore'&&u.souls>0){u.souls--;log('🤍 Uma alma protegeu Asgore do Soulless');return}return fa.apply(this,arguments)};
@@ -53,7 +53,7 @@ const st=startTurn;startTurn=function(s){
 
 /* vida extra pelo deck e contador visual */
 const ini=init;init=function(){const antes=G,r=ini.apply(this,arguments);if(G&&G!==antes)bonus();return r};
-function bonus(){for(const a of G.units.filter(x=>x.card==='asgore'&&!x.bonus)){const n=((G.deck&&G.deck[a.side])||[]).filter(id=>CARDS[id]&&!CARDS[id].sov&&!hum(id)).length;a.bonus=1;a.max+=50*n;a.hp+=50*n}render()}
+function bonus(){for(const a of G.units.filter(x=>x.card==='asgore'&&!x.bonus)){const n=((G.deck&&G.deck[a.side])||[]).filter(id=>CARDS[id]&&!CARDS[id].sov&&!hum(id)).length;a.bonus=1;a.max+=25*n;a.hp+=25*n}render()}
 const rd=render;render=function(){if(G){if(NET.role!=='guest')for(const a of G.units)if(a.card==='asgore'){const k='agA'+(a.souls||0);if(!a.fx.some(f=>f.k===k))a.fx=a.fx.filter(f=>!/^agA\d/.test(f.k)).concat({k,t:9999})}
  for(const u of G.units)for(const f of u.fx||[]){const m=/^agA(\d+)$/.exec(f.k);if(m)FXI[f.k]='🤍'+m[1]}}return rd.apply(this,arguments)};}
 
@@ -126,3 +126,11 @@ const om=onMsg;onMsg=function(c,m){if(m&&m.t==='rei'){if(c===NET.conn&&NET.role=
  i.style.cssText='position:fixed;height:64px;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);transition:left .6s ease-in,top .6s ease-in,opacity .25s';
  const pos=R=>{i.style.left=R.left+R.width/2+'px';i.style.top=R.top+R.height/2+'px'};pos(A);document.body.append(i);
  requestAnimationFrame(()=>requestAnimationFrame(()=>pos(B)));setTimeout(()=>i.style.opacity=0,800);setTimeout(()=>i.remove(),1100)};}
+
+/* Proteção Real: só 2 aliados, sem repetir; só libera vaga se um protegido morrer */
+function protegidos(d){return(d.prot||[]).filter(id=>G.units.some(x=>x.id===id))}
+{const lg=legal;legal=function(u,m,t){if(m==='ag_prot'){const l=protegidos(u);if(t===u||t.side!==u.side||l.length>=2||l.includes(t.id))return false}return lg.apply(this,arguments)};
+const cu=canUse;canUse=function(u,k){return !(k==='ag_prot'&&protegidos(u).length>=2)&&cu.apply(this,arguments)};}
+
+/* Greater Dog também pode vir pela Ajuda Inesperada */
+SUMMONABLES.push({id:'gdog'});AB.ajuda.d=AB.ajuda.d.replace(/um dos \d+ personagens/,'um dos '+SUMMONABLES.length+' personagens');

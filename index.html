@@ -155,7 +155,7 @@ const AB={
  
  manip:{n:'Manipulação',c:3,t:'enemyU',ok:(u,t)=>!t.manipUsed,fn:(u,t)=>{t.manipUsed=1;t.o={atk:t.atk,max:t.max};t.atk=Math.round(t.atk*(1-R(.1,.25)*(G.bp||1)));t.max=Math.round(t.max*(1-R(.1,.25)*(G.bp||1)));t.hp=Math.min(t.hp,t.max);fxAdd(t,'manip',2);pop(t,'📉')}},
  bug:{n:'Bug',c:4,t:'enemyU',fn:(u,t)=>{t.tf={card:t.card,side:t.side,hp:t.hp,max:t.max,atk:t.atk,abs:t.abs,fx:t.fx,cd:t.cd};const m=CARDS.mini;t.card='mini';t.side=u.side;t.hp=t.max=m.hp;t.atk=0;t.abs=[];t.fx=[];t.cd={};t.acted=true;t.fresh=false;pop(t,'🐞')}},
- arq:{n:'Arquivo Corrompido',c:2,t:'none',prov:1,fn:(u,t,x)=>{const o=u.side==='p'?'e':'p',pool=G.deck[o].filter(id=>!G.units.some(x=>x.card===id&&x.side===o));if(!pool.length)return;const id=pick(pool),c=spawnCopia(u.side,id,{timed:2});placeAt(c,u.side,x);log('Arquivo Corrompido copiou '+C(c).name);pop(c,'💾')}},
+ arq:{n:'Arquivo Corrompido',c:2,t:'none',prov:1,fn:(u,t,x)=>{const o=u.side==='p'?'e':'p',pool=G.deck[o].filter(id=>!G.units.some(x=>x.card===id&&x.side===o));if(!pool.length)return;const id=pick(pool),c=spawnCopia(u.side,id,{timed:2});c.arqDesc=1;placeAt(c,u.side,x);log('Arquivo Corrompido copiou '+C(c).name);pop(c,'💾')}},
  ego:{n:'Garota Egocêntrica',c:0,t:'none',ok:u=>u.hp<150&&!u.egoUsed,fn:u=>egoMonika(u)},
  heal:{n:'Curar',c:2,t:'ally',fn:(u,t)=>heal(t,150)},
  fire:{n:'Bola de Fogo',c:3,t:'enemy',fire:1,fn:(u,t)=>{hit(u,t,120);pop(t,'🔥')}},
@@ -374,7 +374,7 @@ function pop(t,txt,col){sfxPop(txt,col);if(NET.role==='host')NET.fxq.push(['pop'
 function proj(a,b,em){if(NET.role==='host')NET.fxq.push(['proj',a.id,b.id,em]);const ea=document.querySelector('[data-id="'+a.id+'"]'),eb=document.querySelector('[data-id="'+b.id+'"]'),r=$('#arena').getBoundingClientRect();if(!ea||!eb)return;const A=ea.getBoundingClientRect(),B=eb.getBoundingClientRect(),s=document.createElement('div');s.className='pop';s.style.animation='none';s.style.fontSize='30px';s.textContent=em;s.style.left=A.left-r.left+A.width/2+'px';s.style.top=A.top-r.top+A.height/2+'px';s.style.transition='all .45s';$('#pops').appendChild(s);requestAnimationFrame(()=>requestAnimationFrame(()=>{s.style.left=B.left-r.left+B.width/2+'px';s.style.top=B.top-r.top+B.height/2+'px'}));setTimeout(()=>s.remove(),600)}
 function karma(u,t){if(CARDS[t.card].karma&&t.side!==u.side){fxAdd(u,'mark',3,40);u.fx.find(f=>f.k==='mark').by=t.side;log('Karmic Retribution marcou '+C(u).name)}}
 function heal(t,a){return guard('heal',()=>_heal(t,a))}
-function _heal(t,a){a=Math.round(a*(G.amp||1)*(G.rhm||1)*(G.mode==='boss'&&t.side==='e'?.5:1));if(a>0&&has(t,'soulless')){t.fx=t.fx.filter(f=>f.k!=='soulless');log(C(t).name+' recuperou a alma!');pop(t,'💫 Alma')}t.hp=Math.min(t.max,t.hp+a);pop(t,'+'+a,'#7f7');render()}
+function _heal(t,a){if(t.semCura){pop(t,'Sem cura');return}a=Math.round(a*(G.amp||1)*(G.rhm||1)*(G.mode==='boss'&&t.side==='e'?.5:1));if(a>0&&has(t,'soulless')){t.fx=t.fx.filter(f=>f.k!=='soulless');log(C(t).name+' recuperou a alma!');pop(t,'💫 Alma')}t.hp=Math.min(t.max,t.hp+a);pop(t,'+'+a,'#7f7');render()}
 function hit(u,t,a){return guard('hit',()=>_hit(u,t,a))}
 function _hit(u,t,a){if(G.fire&&C(t).flam)a=Math.round(a*FLAM);a=Math.round(a*(has(u,'badtime')?1.5:1)*(G.amp||1)*(G.mamp||1)*(G.rmul||1)*(1+.1*(u.dmgB||0))*(has(u,'nullp')?1:1+.1*(u.fg||0)));if(G.mk&&G.mk[u.side]>0&&!u.sov)a=Math.round(a*(G.mk50?.775:.85));const dg=t.fx.find(f=>f.k==='dodge');if(dg&&!has(t,'nullp')){dg.v--;log(C(t).name+' esquivou! ('+Math.max(0,dg.v)+' cargas)');pop(t,'MISS');G.miss=t;if(t.card==='sans'&&dg.v<=5&&!has(t,'badtime')){fxAdd(t,'badtime',99);log('Bad Time! (+50% dano)');pop(t,'👁️')}if(dg.v<=0){t.fx=t.fx.filter(f=>f!==dg);log('A esquiva de '+C(t).name+' acabou!')}return}
  const fm=t.fx.find(f=>f.k==='fmark');if(fm&&u.side!==t.side){t.fx=t.fx.filter(f=>f!==fm);a=Math.round(a*1.15);log('Follow Me: +15% de dano em '+C(t).name);pop(t,'🎯 +15%')}
@@ -699,7 +699,7 @@ const myPet=()=>{const p=eq().pet;return p===undefined?'pea':hasPet(p)?p:''};
 function buyPet(id){const it=PETS[id],i=inv();if(!it)return'Pet inexistente.';if(hasPet(id))return'Você já tem este pet.';if(exclusive('pet',id))return'Pet exclusivo de conquista.';if(coins()<it.price)return'Moedas insuficientes ('+coins()+'/'+it.price+').';setCoins(coins()-it.price);i.pets=i.pets||{};i.pets[id]=1;ST.set('uc_inv',i);mirrorSave();return''}
 function equipPet(id){if(id&&!hasPet(id))return;const e=eq();e.pet=id;ST.set('uc_eq',e);mirrorSave()}
 const baseCost=(card,k)=>AB[k].c;
-const abCost=(u,k)=>{const c=baseCost(u.card,k);return G.disc&&G.disc[u.side]&&c>1?c-1:c};
+const abCost=(u,k)=>{let c=baseCost(u.card,k);if(u.arqDesc&&c>1)c--;return G.disc&&G.disc[u.side]&&c>1?c-1:c};
 function petShot(side,id,em){if(NET.role==='host')NET.fxq.push(['pet',side,id,em]);const a=document.querySelector('[data-pet-side="'+side+'"]'),b=document.querySelector('[data-id="'+id+'"]');if(!a||!b)return;const r=$('#arena').getBoundingClientRect(),A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),s=document.createElement('div');s.className='pop';s.style.cssText='animation:none;font-size:22px;transition:all .45s;left:'+(A.left-r.left+A.width/2)+'px;top:'+(A.top-r.top)+'px';s.textContent=em;$('#pops').appendChild(s);requestAnimationFrame(()=>requestAnimationFrame(()=>{s.style.left=B.left-r.left+B.width/2+'px';s.style.top=B.top-r.top+B.height/2+'px'}));setTimeout(()=>s.remove(),600)}
 function petTurn(s){const o=s==='p'?'e':'p';G.disc[o]=0;G.disc[s]=G.discNext[s];G.discNext[s]=0;
  const id=G.pets[s];if(!id||G.over)return;const P=PETS[id],say=t=>log('🐾 '+P.n+(s==='p'?'':' (adversário)')+': '+t);
@@ -1106,7 +1106,7 @@ PETS.monichibi={n:'Monika Chibi',r:'Lendário',c:'#fc3',price:0,a:'Roubo de Arqu
 function rouboArquivos(s,say){const o=s==='p'?'e':'p';
  /* invoca no seu campo uma tropa do DECK inimigo, com 50% da vida máxima (o deck dele não muda) */
  const pool=G.deck[o].filter(id=>!G.units.concat(G.realm&&G.realm.hid||[]).some(x=>x.clone&&own(x)===s&&ident(x)===id));if(!pool.length)return;
- const u=spawnCopia(s,pick(pool));if(!u)return;u.clone=1;u.hp=Math.max(1,Math.ceil(u.max*.5));say('corrompeu os arquivos e invocou '+C(u).name+' do deck inimigo!');pop(u,'💾');render()}
+ const u=spawnCopia(s,pick(pool));if(!u)return;u.clone=1;u.semCura=1;u.hp=u.max=Math.max(1,Math.ceil(u.max*.5));say('corrompeu os arquivos e invocou '+C(u).name+' do deck inimigo!');pop(u,'💾');render()}
 const NART={"sd": "188-sd.webp", "sp": "189-sp.webp", "gn": "190-gn.webp", "gb": "191-gb.webp", "psd": "192-psd.webp", "pgn": "193-pgn.webp", "bclube": "194-bclube.webp", "bsoul": "195-bsoul.webp"};
 /* ===== SKINS SENPAI DOKI e GENO SANS + conquistas ===== */
 SKINSPR.doki={senpaiT:{img:NART.sd},spiritSenpai:{img:NART.sp}};SKINCARD.doki={senpaiT:NART.psd,spiritSenpai:NART.psd};
