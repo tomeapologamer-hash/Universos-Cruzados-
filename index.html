@@ -393,7 +393,7 @@ function _die(t){
  if(t.card==='scraptrap'){const es=G.units.find(x=>x.sov&&x.side!==t.side);log('Rest in Flames: 200 de dano ao Soberano inimigo');if(es)raw(es,200)}
  if(t.sov){G.over=t.side==='e'?'VITÓRIA!':'DERROTA';if(G.mode==='boss'&&t.boss==='boss')achEmit(BOSS==='monika'?'bossMonika':BOSS==='bossdb'?'bossDb':'bossCybsam',{side:'p'});render();return}
  if(t.card==='sans'&&G.evo&&G.evo[t.side]&&!t.evolved){t.evolved=1;t.card='lbsans';t.hp=t.max=1;t.atk=80;t.abs=C(t).abs.slice();t.fx=[];fxAdd(t,'timed',2);sfxAll('xform');if(!G.units.some(x=>x.side===t.side&&x.card==='gaster')){const g=spawn(t.side,'gaster');if(g)g.fresh=false;log('Last Breath Sans! W.D. Gaster foi invocado')}else log('Last Breath Sans! (Gaster já está em campo)');return}
- sonicKill(t);recDead(t);if(!['sans','lbsans','papyrus','dpap4','gaster','undying','bossdb'].includes(t.card))sfxAll('die');log(C(t).name+' caiu');kill(t);allyDied(t);sacrifice(t)}
+ sonicKill(t);recDead(t);if(!['asgore','sans','lbsans','papyrus','dpap4','gaster','undying','bossdb'].includes(t.card))sfxAll('die');log(C(t).name+' caiu');kill(t);allyDied(t);sacrifice(t)}
 function allyDied(u){if(u.counted)return;u.counted=1;G.units.filter(g=>g.card==='gaster'&&g.side===u.side&&g!==u).forEach(g=>{if((g.fg||0)<3){g.fg=(g.fg||0)+1;log('The Forgotten: Gaster +'+g.fg*10+'% de dano');pop(g,'📜')}})}
 function gasterTick(u){u.gb=(u.gb||0)+1;if(u.gb<2)return;if(stunned(u)){u.gb=2;return}const ts=G.units.filter(t=>legal(u,'atk',t));if(!ts.length)return;u.gb=0;const t=pick(ts);log('Gaster Blaster dispara em '+C(t).name);gbDisparo(u,t,LB_BLASTER)}
 function unbug(x){const f=x.tf;Object.assign(x,{card:f.card,side:f.side,hp:f.hp,max:f.max,atk:f.atk,abs:f.abs,fx:f.fx,cd:f.cd,acted:false,fresh:false});delete x.tf;delete x.tfT;log(C(x).name+' voltou do Bug');pop(x,'↩️')}
@@ -1851,4 +1851,5 @@ addEventListener('load',()=>{const L=[
 <script src="novidades2.js"></script>
 <script src="poema.js"></script>
 <script src="conflito.js"></script>
+<script src="asgore.js"></script>
 </body></html>
