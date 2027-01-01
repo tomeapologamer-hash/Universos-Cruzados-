@@ -61,20 +61,29 @@ const rd=render;render=function(){if(G){if(NET.role!=='guest')for(const a of G.u
 {const s0=sfx;sfx=function(n){if(n!=='tridente')return s0(n);if(SFX.isOn())new Audio('asgore-tridente.mp3').play().catch(()=>{})};
 let tri=false;const sa=sfxAll;sfxAll=function(n){if(!(tri&&n==='cast'))return sa(n)};
 const ua=useAb;useAb=function(u,k){tri=k==='ag_tri';try{return ua.apply(this,arguments)}finally{tri=false}};
+const ANG={},CHEGA={};const q=i=>document.querySelector('#arena [data-id="'+i+'"]:not(.ring):not(.agtri)');
+/* ponta do tridente = topo da imagem; gira em torno da ponta, sem esticar */
+function lanca(cor,g){const i=document.createElement('img');i.src='tridente-'+cor+'.png';i.className='agtri';
+ for(const[p,v]of[['width','auto'],['height','170px'],['max-width','none'],['margin','0']])i.style.setProperty(p,v,'important');
+ i.style.pointerEvents='none';i.style.transformOrigin='50% 0';i.style.transform='translateX(-50%) rotate('+g+'deg)';return i}
+
 const pj=proj;proj=function(a,b,em){if(a.card==='asgore'&&em==='🔱')return;if(!String(em).startsWith('tri:'))return pj.apply(this,arguments);
  if(NET.role==='host')NET.fxq.push(['proj',a.id,b.id,em]);
- const q=i=>document.querySelector('#arena [data-id="'+i+'"]:not(.ring)'),ea=q(a.id),eb=q(b.id);if(!ea||!eb)return;
- const A=ea.getBoundingClientRect(),B=eb.getBoundingClientRect(),g=Math.atan2(B.top+B.height/2-A.top-A.height/2,B.left+B.width/2-A.left-A.width/2)*180/Math.PI+90;
- const i=document.createElement('img');i.src='tridente-'+em.slice(4)+'.png';
- const pos=R=>{i.style.left=R.left+R.width/2+'px';i.style.top=R.top+R.height/2+'px'};
- i.style.cssText='position:fixed;height:110px;z-index:9999;pointer-events:none;transition:left .4s ease-in,top .4s ease-in;transform:translate(-50%,-50%) rotate('+g+'deg)';
- pos(A);document.body.append(i);requestAnimationFrame(()=>requestAnimationFrame(()=>pos(B)));setTimeout(()=>i.remove(),650)};
+ const ea=q(a.id),eb=q(b.id);if(!ea||!eb)return;const A=ea.getBoundingClientRect(),B=eb.getBoundingClientRect(),cor=em.slice(4),
+ x0=A.left+A.width/2,y0=A.top+A.height/2,x1=B.left+B.width/2,y1=B.top+B.height*.45,g=Math.atan2(y1-y0,x1-x0)*180/Math.PI+90;
+ ANG[b.id+cor]=g;CHEGA[b.id+cor]=Date.now()+450;const i=lanca(cor,g);i.className='agvoo';
+ i.style.position='fixed';i.style.zIndex=9999;i.style.left=x0+'px';i.style.top=y0+'px';i.style.transition='left .45s ease-in,top .45s ease-in,opacity .3s';document.body.append(i);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.left=x1+'px';i.style.top=y1+'px'}));
+ if(cor==='vermelho'){setTimeout(()=>i.style.opacity=0,900);setTimeout(()=>i.remove(),1250)}else setTimeout(()=>{i.remove();render()},470)};
 const ki=allyDied;allyDied=function(u){if(!u.counted&&u.card==='asgore')sfxAll('utmorte');return ki.apply(this,arguments)};
 const rd=render;render=function(){const r=rd.apply(this,arguments);document.querySelectorAll('.agtri').forEach(e=>e.remove());
- for(const u of (G&&G.units)||[])for(const[k,cor,x]of[['agOr','laranja',35],['agAz','azul',65]]){if(!(u.fx||[]).some(f=>f.k===k))continue;
-  const e=document.querySelector('#arena [data-id="'+u.id+'"]:not(.ring)');if(!e)continue;const i=document.createElement('img');i.className='agtri';i.src='tridente-'+cor+'.png';
-  i.style.cssText='position:absolute;height:85%;left:'+x+'%;top:-5%;z-index:5;pointer-events:none;transform:translateX(-50%) rotate('+(x<50?145:215)+'deg)';e.append(i)}
+ for(const u of (G&&G.units)||[])for(const[k,cor,padrao]of[['agOr','laranja',160],['agAz','azul',200]]){if(!(u.fx||[]).some(f=>f.k===k)||Date.now()<(CHEGA[u.id+cor]||0))continue;
+  const e=q(u.id);if(!e)continue;const i=lanca(cor,(ANG[u.id+cor]??padrao)+(k==='agOr'?-16:16));i.style.position='absolute';i.style.left='50%';i.style.top='45%';i.style.zIndex=5;e.append(i)}
  return r};}
+/* tamanho dos sprites */
+{const c=document.createElement('style');c.textContent=`
+.u img[src="asgore.png"],.u img[src="asgore-soulless.png"]{width:190px!important;max-width:none;margin:0 -25px -8px}
+.u img[src="gdog.png"],.u img[src="gdog-soulless.png"]{width:165px!important;max-width:none;margin:0 -34px -6px}`;document.head.append(c)}
 
 /* ===== Passiva: Desafio do Rei (desviar das chamas com o coração) ===== */
 {const IMG=new Image();IMG.src='fogo-asgore.png';let seq=0,espera=null;
